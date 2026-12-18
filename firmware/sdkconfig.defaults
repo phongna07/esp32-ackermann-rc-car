@@ -1,0 +1,24 @@
+CONFIG_IDF_TARGET="esp32"
+
+# NodeMCU-32S: 4 MB flash. App with WiFi + HTTP server needs more than 1 MB.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# WebSocket support in esp_http_server
+CONFIG_HTTPD_WS_SUPPORT=y
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+
+# The control task feeds the task watchdog: if it hangs, reboot (motors go off at boot)
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=2
+
+# 1 kHz tick so the 10 ms control loop is accurate
+CONFIG_FREERTOS_HZ=1000
+
+# Keep the brownout detector on
+CONFIG_ESP_BROWNOUT_DET=y
+
+# Calibration on the car (2026-12-10): left motor (OUT3/OUT4) runs backwards
+CONFIG_RC_MOTOR_LEFT_REVERSE=y

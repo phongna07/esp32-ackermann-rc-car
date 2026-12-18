@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front steering assembly: linkage, fasteners, bearings · ESP32 Ackermann RC car</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131518);--ink:light-dark(#15171a,#ececea);--mut:light-dark(#5b6168,#9aa1a8);--line:light-dark(#dcdfe3,#30343a);--panel:light-dark(#f4f5f6,#1b1e22);--warn:light-dark(#fff1c2,#2f2810);--acc:#e0a400;--rot:#e8862a;--fix:#3b4aa0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro",system-ui,sans-serif}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 12px;font-weight:800}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.2;margin:0 0 10px;font-weight:800}
+h3{font-size:18px;margin:18px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:78ch}
+.lead{font-size:18px;max-width:80ch}
+.note{color:var(--mut);font-size:14px}
+.back{font-size:14px;color:var(--mut)}
+.back a{color:inherit}
+section{border-top:1px solid var(--line)}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 0 0;padding:0;list-style:none;font-size:15px}
+.nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--line)}
+.nav a:hover{border-color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+figcaption{font-size:14px;color:var(--mut);margin-top:6px;max-width:90ch}
+.svgbox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.svgbox svg{display:block;width:100%;min-width:640px;height:auto}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start;margin-top:14px}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:14px;color:var(--mut);font-weight:600}
+td.n{white-space:nowrap;font-weight:800;color:var(--acc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h3{margin-top:0}
+.card p{font-size:15px;margin:0 0 6px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:20px;margin-right:4px;border:1px solid var(--line)}
+.tag.rot{background:color-mix(in srgb,var(--rot) 22%,transparent)}
+.tag.fix{background:color-mix(in srgb,var(--fix) 22%,transparent)}
+.warn{background:var(--warn);border-left:4px solid var(--acc);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:15px}
+ol.steps{padding-left:22px;margin:10px 0 0}
+ol.steps li{margin-bottom:10px}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #0003}
+svg text{font-family:"Be Vietnam Pro",system-ui,sans-serif;fill:currentColor}
+.svgbox svg{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<p class="back"><a href="./">← ESP32 Ackermann RC car</a></p>
+<h1>Front steering: how the parts connect</h1>
+<p class="lead">The servo turns the servo saver. The saver pulls two tie rods. Each tie rod pushes the steering arm of a knuckle. The knuckle pivots on a kingpin held between the two ears of the steering mount. The wheel spins on two bearings inside the knuckle. Every fastener in this assembly is metric <b>M3</b> (0.5 mm pitch), except the <b>M2</b> self-tapping screws supplied with the servo.</p>
+<p class="note">Figures come from the Fusion assembly <code>overview</code> (steering geometry v3). Dimensions in mm. x points to the nose, z points up, heights are measured from the ground.</p>
+<ul class="nav">
+<li><a href="#overview">1. Overview</a></li>
+<li><a href="#chain">2. Linkage</a></li>
+<li><a href="#parts">3. Parts</a></li>
+<li><a href="#kingpin">4. Kingpin</a></li>
+<li><a href="#axle">5. Wheel axle</a></li>
+<li><a href="#pins">6. Tie-rod pins</a></li>
+<li><a href="#hardware">7. Fastener glossary</a></li>
+<li><a href="#order">8. Assembly order</a></li>
+<li><a href="#bom">9. Hardware list</a></li>
+<li><a href="#check">10. Checks</a></li>
+</ul>
+</div></header>
+
+<section id="overview" class="band"><div class="wrap">
+<h2>1. Overview</h2>
+<figure>
+<img src="images/steer_01_iso_wheels.png" alt="Front steering assembly seen from the front right, with wheels">
+<figcaption>Front steering seen from the front right. The rear of the car is hidden. Red is the servo saver, dark blue are PETG parts.</figcaption>
+</figure>
+
+<div class="two">
+<figure>
+<img src="images/steer_03_top_numbered.png" alt="Top view with numbered parts">
+<figcaption>Top view, nose at the top of the image, the car's left wheel on the left of the image. Wheels hidden.</figcaption>
+</figure>
+<div>
+<table>
+<thead><tr><th>#</th><th>Part</th></tr></thead>
+<tbody>
+<tr><td class="n">1</td><td>SG90 servo in the servo mount (P1-06)</td></tr>
+<tr><td class="n">2</td><td>Servo saver (P1-16), PLA arm on the servo spline</td></tr>
+<tr><td class="n">3</td><td>Servo pin: M3×12 button head + lock nut. Both tie rods share this pin</td></tr>
+<tr><td class="n">4</td><td>Left tie rod (P1-14)</td></tr>
+<tr><td class="n">5</td><td>Right tie rod (P1-13)</td></tr>
+<tr><td class="n">6</td><td>Steering-arm pins: M3×10 left, M3×12 right, button head + lock nut</td></tr>
+<tr><td class="n">7</td><td>Kingpin, the knuckle's vertical pivot (M3×8 screw on top, M3×8 set screw below, 2 × MR63ZZ)</td></tr>
+<tr><td class="n">8</td><td>Steering mount (P1-02)</td></tr>
+<tr><td class="n">9</td><td>2 × M3×8 fixing the steering mount to the floor</td></tr>
+<tr><td class="n">10</td><td>D-adapter (P1-10 / P1-11) on the wheel axle</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="two">
+<figure>
+<img src="images/steer_05_right_corner_numbered.png" alt="Close-up of the front right corner with numbers">
+<figcaption>Front right corner, close-up (wheel hidden).</figcaption>
+</figure>
+<div>
+<table>
+<thead><tr><th>#</th><th>Part</th></tr></thead>
+<tbody>
+<tr><td class="n">5</td><td>Right tie rod</td></tr>
+<tr><td class="n">6</td><td>M3×12 steering-arm pin head</td></tr>
+<tr><td class="n">7</td><td>M3×8 upper kingpin screw head, in the upper-ear insert</td></tr>
+<tr><td class="n">8</td><td>Steering mount (cross beam bolted to the floor)</td></tr>
+<tr><td class="n">10</td><td>D-adapter, Ø10 spacer section</td></tr>
+<tr><td class="n">11</td><td>Right knuckle (P1-07) with its forward steering arm</td></tr>
+<tr><td class="n">12</td><td>2.5 mm arm spacer (P1-12), right side only</td></tr>
+<tr><td class="n">13</td><td>M3 nylon lock nut under the steering arm</td></tr>
+<tr><td class="n">14</td><td>5.2 × 3.6 D-tip that plugs into the wheel hub</td></tr>
+<tr><td class="n">15</td><td>End of the M3×45 axle: M3 washer + lock nut (with the wheel fitted, both sit in the pocket on the outer face of the hub)</td></tr>
+<tr><td class="n">16</td><td>Lower ear of the steering mount (insert + set screw from below)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<figure>
+<img src="images/steer_04_front.png" alt="View from the nose">
+<figcaption>Looking straight at the nose (the car's left wheel is on the <b>right</b> of the image). The steering mount is a U lying on its side: the cross beam bolts to the floor, and each end has an upper and a lower ear that hold the knuckle between them. The left tie rod sits 2.5 mm lower than the right one so the two rods stack at the servo pin.</figcaption>
+</figure>
+</div></section>
+
+<section id="chain" class="band"><div class="wrap">
+<h2>2. The linkage: from servo to wheel</h2>
+<p>Follow the chain from the servo to the wheel; each arrow is a joint. Orange joints <b>rotate</b> (the two parts must turn relative to each other). Blue joints are <b>fixed</b> (tightened, no rotation).</p>
+<div class="svgbox">
+<svg viewBox="0 0 1000 330" role="img" aria-label="Steering linkage diagram">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#888"/></marker>
+</defs>
+<g font-size="14">
+<rect x="10" y="30" width="150" height="70" rx="8" fill="#2f6fdc" opacity=".9"/><text x="85" y="60" text-anchor="middle" fill="#fff" style="fill:#fff" font-weight="600">SG90 servo</text><text x="85" y="80" text-anchor="middle" style="fill:#fff" font-size="12">turns ±36.4°</text>
+<rect x="270" y="30" width="150" height="70" rx="8" fill="#c0392b"/><text x="345" y="60" text-anchor="middle" style="fill:#fff" font-weight="600">Servo saver</text><text x="345" y="80" text-anchor="middle" style="fill:#fff" font-size="12">pin hole at r = 10 mm</text>
+<rect x="530" y="10" width="170" height="48" rx="8" fill="#5a6bc0"/><text x="615" y="40" text-anchor="middle" style="fill:#fff" font-weight="600">Left tie rod</text>
+<rect x="530" y="72" width="170" height="48" rx="8" fill="#5a6bc0"/><text x="615" y="102" text-anchor="middle" style="fill:#fff" font-weight="600">Right tie rod</text>
+<rect x="810" y="10" width="180" height="48" rx="8" fill="#3b4aa0"/><text x="900" y="31" text-anchor="middle" style="fill:#fff" font-weight="600">Left steering arm</text><text x="900" y="49" text-anchor="middle" style="fill:#fff" font-size="12">14 mm long, angled 24°</text>
+<rect x="810" y="72" width="180" height="48" rx="8" fill="#3b4aa0"/><text x="900" y="93" text-anchor="middle" style="fill:#fff" font-weight="600">Right steering arm</text><text x="900" y="111" text-anchor="middle" style="fill:#fff" font-size="12">14 mm long, angled 24°</text>
+
+<line x1="160" y1="65" x2="268" y2="65" stroke="#3b6fd0" stroke-width="4" marker-end="url(#ah)"/>
+<text x="214" y="125" text-anchor="middle" font-size="12">M2 centre screw</text><text x="214" y="141" text-anchor="middle" font-size="12">(fixed)</text>
+<line x1="420" y1="55" x2="528" y2="34" stroke="#e8862a" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="420" y1="75" x2="528" y2="96" stroke="#e8862a" stroke-width="4" marker-end="url(#ah)"/>
+<text x="474" y="135" text-anchor="middle" font-size="12">1 shared M3×12 pin</text><text x="474" y="151" text-anchor="middle" font-size="12">(plain pivot)</text>
+<line x1="700" y1="34" x2="808" y2="34" stroke="#e8862a" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="700" y1="96" x2="808" y2="96" stroke="#e8862a" stroke-width="4" marker-end="url(#ah)"/>
+<text x="754" y="135" text-anchor="middle" font-size="12">M3×10 / M3×12 pins</text><text x="754" y="151" text-anchor="middle" font-size="12">(plain pivot)</text>
+
+<rect x="530" y="200" width="200" height="70" rx="8" fill="#3b4aa0"/><text x="630" y="230" text-anchor="middle" style="fill:#fff" font-weight="600">Left / right knuckle</text><text x="630" y="250" text-anchor="middle" style="fill:#fff" font-size="12">arm printed as one piece</text>
+<line x1="900" y1="120" x2="735" y2="225" stroke="#3b6fd0" stroke-width="4" marker-end="url(#ah)"/>
+<text x="860" y="190" font-size="12">same printed part</text>
+
+<rect x="200" y="200" width="200" height="70" rx="8" fill="#6c7a89"/><text x="300" y="230" text-anchor="middle" style="fill:#fff" font-weight="600">Steering mount</text><text x="300" y="250" text-anchor="middle" style="fill:#fff" font-size="12">bolted to the floor</text>
+<line x1="530" y1="235" x2="402" y2="235" stroke="#e8862a" stroke-width="4" marker-end="url(#ah)"/>
+<text x="466" y="290" text-anchor="middle" font-size="12">kingpin: 2 × MR63ZZ</text><text x="466" y="306" text-anchor="middle" font-size="12">(ball bearings, vertical axis)</text>
+
+<rect x="800" y="230" width="190" height="70" rx="8" fill="#e0a400"/><text x="895" y="260" text-anchor="middle" style="fill:#111" font-weight="600">Ø65 wheel</text><text x="895" y="280" text-anchor="middle" style="fill:#111" font-size="12">free-spinning</text>
+<line x1="730" y1="255" x2="798" y2="262" stroke="#e8862a" stroke-width="4" marker-end="url(#ah)"/>
+<text x="765" y="320" text-anchor="middle" font-size="12">M3×45 axle + 2 × 623ZZ</text>
+
+<rect x="10" y="200" width="150" height="70" rx="8" fill="#888"/><text x="85" y="230" text-anchor="middle" style="fill:#fff" font-weight="600">Chassis plate</text><text x="85" y="250" text-anchor="middle" style="fill:#fff" font-size="12">captive nuts below</text>
+<line x1="200" y1="235" x2="162" y2="235" stroke="#3b6fd0" stroke-width="4" marker-end="url(#ah)"/>
+<text x="181" y="290" text-anchor="middle" font-size="12">2 × M3×8</text>
+</g>
+</svg>
+</div>
+<h3>Why it steers</h3>
+<p>The saver pin hole is 10 mm from the servo shaft. When the servo turns, the hole moves sideways and pulls or pushes both tie rods at once. The other end of each rod hooks onto the 14 mm steering arm of a knuckle, so the knuckle rotates about its vertical kingpin and takes the wheel with it. At ±36.4° of servo travel the inner wheel steers 30° and the outer one 25.0° (ideal: 22.9°, so ~71 % Ackermann). The inner wheel turning more than the outer one is the Ackermann effect: both front wheels roll around the same centre instead of scrubbing sideways.</p>
+<p>The Ackermann effect comes from angling both arms outward by <i>θ</i> = <b>24°</b> and from both rods sharing <b>one pin</b> at the saver. The usual rule <i>θ</i> = arctan(47.5 / 150) ≈ 17.6° (half the kingpin spacing over the wheelbase) only holds for a one-piece tie rod. For the shared-pin linkage a kinematic simulation gives ~55 % Ackermann at 17.6° and ~71 % at 24°. Splitting the pin into two offset holes would make the outer wheel steer more than the inner one, which is the wrong way round.</p>
+<h3>What the servo saver is for</h3>
+<p>When a front wheel hits something, the impact travels back through the tie rods to the servo, and SG90 plastic gears strip easily. The saver has two slender PLA beams around a window: in a hard hit the beams break first and the servo survives. The saver is a sacrificial part, so print one or two spares. (The Fusion component is still named <code>Servo Saver TPU</code>, but it is printed in PLA.)</p>
+</div></section>
+
+<section id="parts" class="band"><div class="wrap">
+<h2>3. What each part does</h2>
+<div class="cards">
+<div class="card"><h3>Steering mount (P1-02)</h3>
+<p><span class="tag fix">fixed</span>PETG. 104 mm wide overall, kingpins 95 mm apart. The cross beam is fastened to the floor with 2 M3×8 DIN 912 screws into M3 nuts captured under the floor. Each end is a C-shaped yoke: 4.5 mm upper ear, 3.5 mm lower ear and a 24.5 mm gap for the knuckle. Each ear holds an M3 heat-set insert for one half of the kingpin.</p></div>
+<div class="card"><h3>Knuckle (P1-07 right, P1-08 left)</h3>
+<p><span class="tag rot">turns on the kingpin</span>PETG, 14 × 23.2 × 10 mm. Three jobs: (1) hold two MR63ZZ bearings at the top and bottom for the kingpin, (2) hold two 623ZZ bearings in the horizontal Ø10 bore for the wheel axle, (3) carry the 14 mm steering arm that points forward and 24° outward for the tie rod.</p></div>
+<div class="card"><h3>Tie rod (P1-13 right, P1-14 left)</h3>
+<p><span class="tag rot">pivots at both ends</span>PETG, flat 4 × 2.5 mm section with Ø6 eyes and Ø3.0 holes, 53.2 mm centre to centre. No bearings: the M3 screw shank is the pin and the plastic eye turns on it (greased). The left rod is the lower one (z 42.5–45), the right rod sits on top (z 45–47.5).</p></div>
+<div class="card"><h3>Servo saver (P1-16)</h3>
+<p><span class="tag fix">locked to the servo spline</span>3 mm PLA. A pocket fits over the hub of the stock white horn (cut down to ~5 mm), fixed with the servo's M2 centre screw. Pin hole at 10 mm from the centre.</p></div>
+<div class="card"><h3>D-adapter (P1-10 / P1-11)</h3>
+<p><span class="tag rot">turns with the wheel</span>PETG. Connects bearing to wheel. One end has a Ø4.8 step that touches only the bearing inner race, the middle is a 2 mm long Ø10 spacer the wheel hub rests on, and the other end is an 8 mm long 5.2 × 3.6 D-tip that plugs into the wheel's D-shaped hub so both turn together. The front wheels are mounted like the rear ones: raised hub facing inward.</p></div>
+<div class="card"><h3>2.5 mm arm spacer (P1-12)</h3>
+<p><span class="tag fix">clamped on the pin</span>PETG, <b>right side only</b>. The right tie rod runs 2.5 mm higher than the steering arm (it is the upper rod at the servo pin), so this spacer fills the gap and keeps the rod level.</p></div>
+</div>
+</div></section>
+
+<section id="kingpin" class="band"><div class="wrap">
+<h2>4. Kingpin: how the knuckle turns inside the steering mount</h2>
+<p>The kingpin is the vertical axis the knuckle turns about when steering. The horizontal Ø10 axle bore passes right through the middle of the knuckle, so a single long screw from top to bottom is impossible. The kingpin is therefore <b>split into two short halves</b>, each a steel screw fixed into one ear of the steering mount, with its tip running inside an MR63ZZ bearing pressed into the knuckle.</p>
+<div class="svgbox">
+<svg viewBox="0 0 760 350" role="img" aria-label="Kingpin cross-section">
+<g font-size="13">
+<rect x="150" y="56" width="32" height="260" fill="#6c7a89"/>
+<rect x="150" y="56" width="170" height="36" fill="#6c7a89"/>
+<rect x="150" y="288" width="170" height="28" fill="#6c7a89"/>
+<rect x="241" y="56" width="38" height="26" fill="#c9a227"/>
+<rect x="241" y="290" width="38" height="24" fill="#c9a227"/>
+<rect x="200" y="96" width="120" height="186" fill="#e8862a" opacity=".85"/>
+<rect x="240" y="118" width="40" height="10" fill="var(--panel, #f4f5f6)" style="fill:light-dark(#f4f5f6,#1b1e22)"/>
+<rect x="240" y="248" width="40" height="12" style="fill:light-dark(#f4f5f6,#1b1e22)"/>
+<circle cx="260" cy="188" r="40" style="fill:light-dark(#f4f5f6,#1b1e22)" stroke="#555" stroke-dasharray="5 4"/>
+<circle cx="260" cy="188" r="12" fill="#9aa3ad"/>
+<text x="260" y="191" text-anchor="middle" font-size="7" style="fill:#111">M3×45</text>
+<g><rect x="236" y="98" width="48" height="20" fill="#b8c0cc" stroke="#555"/><circle cx="242" cy="108" r="4" fill="#666"/><circle cx="278" cy="108" r="4" fill="#666"/></g>
+<g><rect x="236" y="259" width="48" height="20" fill="#b8c0cc" stroke="#555"/><circle cx="242" cy="269" r="4" fill="#666"/><circle cx="278" cy="269" r="4" fill="#666"/></g>
+<rect x="232" y="92" width="56" height="4" fill="#fff" stroke="#333"/>
+<rect x="232" y="284" width="56" height="4" fill="#fff" stroke="#333"/>
+<rect x="238" y="32" width="44" height="24" fill="#9aa3ad" stroke="#444"/>
+<rect x="248" y="56" width="24" height="64" fill="#9aa3ad" stroke="#444"/>
+<rect x="248" y="252" width="24" height="64" fill="#9aa3ad" stroke="#444"/>
+<line x1="260" y1="20" x2="260" y2="335" stroke="#e0a400" stroke-dasharray="8 5"/>
+<text x="262" y="16" font-size="12">kingpin axis</text>
+<g stroke="#888">
+<line x1="282" y1="42" x2="400" y2="30"/><line x1="279" y1="66" x2="400" y2="58"/><line x1="300" y1="74" x2="400" y2="86"/>
+<line x1="288" y1="94" x2="400" y2="112"/><line x1="284" y1="108" x2="400" y2="138"/><line x1="320" y1="160" x2="400" y2="166"/>
+<line x1="300" y1="188" x2="400" y2="196"/><line x1="284" y1="269" x2="400" y2="240"/><line x1="288" y1="286" x2="400" y2="266"/>
+<line x1="279" y1="300" x2="400" y2="292"/><line x1="272" y1="312" x2="400" y2="318"/>
+</g>
+<text x="405" y="34">M3×8 DIN 912 from above, blue threadlocker</text>
+<text x="405" y="62">M3 heat-set insert, 3 mm long (brass), upper ear</text>
+<text x="405" y="90">Upper ear of the steering mount, 4.5 mm</text>
+<text x="405" y="116">M3 PTFE washer, 0.5 mm (between ear and knuckle)</text>
+<text x="405" y="142">MR63ZZ bearing pressed into the knuckle, 0.3 mm recessed</text>
+<text x="405" y="170">Knuckle (orange = rotating part)</text>
+<text x="405" y="200">Ø10 axle bore: the reason the kingpin is split</text>
+<text x="405" y="244">Lower MR63ZZ bearing</text>
+<text x="405" y="270">Lower 0.5 mm PTFE washer</text>
+<text x="405" y="296">3.5 mm lower ear + 3 mm M3 insert</text>
+<text x="405" y="322">M3×8 DIN 913 set screw from below, threadlocker</text>
+<text x="150" y="342" font-size="12">Vertical section through the kingpin axis, scale ~8 px/mm</text>
+</g>
+</svg>
+</div>
+<div class="legend"><span><i style="background:#6c7a89"></i>steering mount (fixed)</span><span><i style="background:#e8862a"></i>knuckle (rotating)</span><span><i style="background:#c9a227"></i>brass insert</span><span><i style="background:#9aa3ad"></i>steel screw</span><span><i style="background:#b8c0cc"></i>bearing</span><span><i style="background:#fff"></i>PTFE washer</span></div>
+
+<h3>What stays still and what turns</h3>
+<p><b>Fixed:</b> the steering mount, both inserts, both screws and the <b>inner races</b> of the two MR63ZZ bearings (around the screw shanks). <b>Rotating:</b> the knuckle and the <b>outer races</b> (pressed into the knuckle). The balls between them let the knuckle turn smoothly, and the screw threads never rub on plastic.</p>
+<h3>Why tightening the screws cannot bind the steering</h3>
+<p>Each screw only tightens into the insert of its own ear and never pulls the two ears together. The axial clearance is designed in: 24.5 mm between the ears, a 23.2 mm knuckle and two 0.5 mm PTFE washers:</p>
+<p style="font-size:18px"><b>24.5 − (23.2 + 2 × 0.5) = 0.3 mm</b></p>
+<p>The knuckle has about 0.3 mm of vertical play, which is intended. The bearings sit 0.3 mm below the knuckle faces, so the PTFE washers only touch plastic, never the bearings.</p>
+<div class="warn"><b>Get these exactly right:</b> PTFE washers must be <b>0.5 mm</b> thick (0.8–1 mm nylon washers lock the knuckle solid). Inserts must be <b>3 mm</b> long; 4–5 mm inserts poke into the knuckle gap because the lower ear is only 3.5 mm thick. The lower screw is a <b>set screw</b> (headless) so it ends flush with the ear and nothing scrapes the ground.</div>
+</div></section>
+
+<section id="axle" class="band"><div class="wrap">
+<h2>5. Front axle: how the wheel turns on the knuckle</h2>
+<p>Each front wheel uses <b>one M3×45 through-screw</b> as its axle. The screw does not stay still: together with the wheel, the D-adapter and the two bearing inner races it is clamped into <b>a single rotating unit</b>. Only the outer races and the knuckle stay still (relative to the wheel).</p>
+<div class="svgbox">
+<svg viewBox="0 0 720 390" role="img" aria-label="Front axle cross-section">
+<g font-size="13" transform="translate(40,50)">
+<rect x="65" y="60" width="90" height="20" fill="#3b4aa0"/>
+<rect x="65" y="180" width="90" height="20" fill="#3b4aa0"/>
+<rect x="105" y="80" width="10" height="8" fill="#3b4aa0"/>
+<rect x="105" y="172" width="10" height="8" fill="#3b4aa0"/>
+<g>
+<rect x="65" y="80" width="40" height="10" fill="#7f8fa6"/><rect x="65" y="170" width="40" height="10" fill="#7f8fa6"/>
+<rect x="65" y="106" width="40" height="9" fill="#e8862a"/><rect x="65" y="145" width="40" height="9" fill="#e8862a"/>
+<circle cx="85" cy="98" r="7" fill="#666"/><circle cx="85" cy="162" r="7" fill="#666"/>
+</g>
+<g>
+<rect x="115" y="80" width="40" height="10" fill="#7f8fa6"/><rect x="115" y="170" width="40" height="10" fill="#7f8fa6"/>
+<rect x="115" y="106" width="40" height="9" fill="#e8862a"/><rect x="115" y="145" width="40" height="9" fill="#e8862a"/>
+<circle cx="135" cy="98" r="7" fill="#666"/><circle cx="135" cy="162" r="7" fill="#666"/>
+</g>
+<rect x="60" y="115" width="450" height="30" fill="#c7cdd4" stroke="#666"/>
+<rect x="30" y="102" width="30" height="56" fill="#c7cdd4" stroke="#666"/>
+<rect x="60" y="105" width="5" height="50" fill="#f0c040" stroke="#666"/>
+<rect x="105" y="106" width="10" height="48" fill="#f0c040" stroke="#666"/>
+<rect x="155" y="106" width="5" height="48" fill="#e8862a" stroke="#666"/>
+<rect x="160" y="80" width="20" height="35" fill="#e8862a" stroke="#666"/><rect x="160" y="145" width="20" height="35" fill="#e8862a" stroke="#666"/>
+<rect x="180" y="104" width="80" height="11" fill="#e8862a" stroke="#666"/><rect x="180" y="145" width="80" height="11" fill="#e8862a" stroke="#666"/>
+<rect x="181" y="60" width="249" height="44" fill="#e0a400" opacity=".75"/><rect x="181" y="156" width="249" height="44" fill="#e0a400" opacity=".75"/>
+<rect x="260" y="104" width="170" height="11" fill="#e0a400" opacity=".75"/><rect x="260" y="145" width="170" height="11" fill="#e0a400" opacity=".75"/>
+<rect x="360" y="112" width="70" height="3" fill="#d0342c"/><rect x="360" y="145" width="70" height="3" fill="#d0342c"/>
+<rect x="430" y="95" width="5" height="70" fill="#f0f0f0" stroke="#666"/>
+<rect x="435" y="102" width="39" height="56" fill="#c7cdd4" stroke="#666"/>
+<rect x="461" y="106" width="10" height="48" fill="#4a90d9"/>
+<line x1="0" y1="130" x2="530" y2="130" stroke="#e0a400" stroke-dasharray="8 5"/>
+<g stroke="#999">
+<line x1="45" y1="102" x2="45" y2="4"/>
+<line x1="135" y1="80" x2="135" y2="26"/>
+<line x1="170" y1="80" x2="170" y2="4"/>
+<line x1="230" y1="104" x2="230" y2="26"/>
+<line x1="330" y1="60" x2="330" y2="4"/>
+<line x1="62" y1="155" x2="62" y2="218"/>
+<line x1="110" y1="154" x2="140" y2="240"/>
+<line x1="150" y1="200" x2="230" y2="280"/>
+<line x1="395" y1="148" x2="330" y2="218"/>
+<line x1="432" y1="165" x2="460" y2="218"/>
+<line x1="466" y1="158" x2="520" y2="240"/>
+</g>
+<g>
+<text x="45" y="0" text-anchor="middle">M3×45 head</text>
+<text x="135" y="22" text-anchor="middle">623ZZ bearing (×2)</text>
+<text x="170" y="0" text-anchor="middle">Ø10 spacer, 2 mm</text>
+<text x="230" y="22" text-anchor="middle">5.2×3.6 D-tip</text>
+<text x="330" y="0" text-anchor="middle">wheel hub (raised side inward)</text>
+<text x="62" y="232" text-anchor="middle">Ø3×Ø5×0.5 shim</text>
+<text x="140" y="254" text-anchor="middle">1 mm spacer (2 shims)</text>
+<text x="230" y="296" text-anchor="middle">knuckle, Ø8.5 ridge between outer races</text>
+<text x="330" y="232" text-anchor="middle">Ø3.2 drilled through hub centre</text>
+<text x="470" y="232" text-anchor="middle">M3 DIN 125 washer</text>
+<text x="520" y="254">DIN 985 lock nut</text>
+<text x="520" y="270">(blue = nylon ring)</text>
+<text x="0" y="326" font-size="12">← towards the car centre</text><text x="530" y="326" font-size="12" text-anchor="end">outside →</text>
+</g>
+</g>
+</svg>
+</div>
+<div class="legend"><span><i style="background:#3b4aa0"></i>knuckle (still, relative to the wheel)</span><span><i style="background:#7f8fa6"></i>bearing outer race (still)</span><span><i style="background:#e8862a"></i>inner race + D-adapter (rotating)</span><span><i style="background:#e0a400"></i>wheel (rotating)</span><span><i style="background:#f0c040"></i>steel shim</span></div>
+<h3>Stack-up on the axle, inside to outside</h3>
+<ol class="steps">
+<li>M3×45 DIN 912 head (2.5 mm hex) on the inside, next to the steering mount.</li>
+<li>One Ø3 × Ø5 × 0.5 mm steel shim. Ø5 so it touches only the bearing <b>inner race</b> (which reaches only ~Ø4.8).</li>
+<li>First 623ZZ bearing, pressed into the knuckle.</li>
+<li>Two stacked shims = a 1 mm spacer between the inner races (same thickness as the Ø8.5 ridge between the outer races).</li>
+<li>Second 623ZZ bearing.</li>
+<li>D-adapter: Ø4.8 step on the inner race, 2 mm Ø10 spacer, D-tip into the wheel hub.</li>
+<li>Wheel, raised hub facing <b>inward</b> (like the rear wheels), resting on the Ø10 spacer. The TT wheel hub has a ~7 mm solid centre: drill a Ø3.2 hole through it first.</li>
+<li>M3 DIN 125 washer (Ø7) and M3 DIN 985 nylon lock nut, inside the pocket on the outer face of the hub. About 3.5 mm of thread sticks out past the nut (can be trimmed).</li>
+</ol>
+<p>Tighten the lock nut until the inner races, D-adapter and wheel are clamped into one block (the wheel does not wobble on the axle) but still spins freely on the balls. The clamp force goes only through the inner races; the knuckle ridge and the outer races are never squeezed, so a tight nut does not make the wheel drag.</p>
+<div class="warn">Do not replace the Ø5 shims with ordinary M3 washers (Ø7): a large washer presses on the shield and outer race and binds the bearing.</div>
+</div></section>
+
+<section id="pins" class="band"><div class="wrap">
+<h2>6. The three tie-rod pins: screws as pivots</h2>
+<p>These three joints have no bearings. The plain shank of an M3 button-head screw (ISO 7380) is the pin and the plastic eye of the tie rod turns on it. A nylon lock nut keeps the screw from backing out without needing to be tight.</p>
+<div class="svgbox">
+<svg viewBox="0 0 820 370" role="img" aria-label="Cross-section of the three tie-rod pins">
+<g font-size="12">
+<g>
+<rect x="74" y="110" width="80" height="41" fill="#3b4aa0"/>
+<rect x="74" y="80" width="72" height="30" fill="#8a96c8"/>
+<rect x="74" y="50" width="130" height="30" fill="#5a6bc0"/>
+<rect x="77" y="151" width="66" height="47" fill="#c7cdd4" stroke="#555"/>
+<rect x="77" y="182" width="66" height="16" fill="#4a90d9"/>
+<rect x="92" y="50" width="36" height="144" fill="#9aa3ad" stroke="#444"/>
+<path d="M76 50 Q110 22 144 50 Z" fill="#9aa3ad" stroke="#444"/>
+<text x="110" y="232" text-anchor="middle" font-weight="600" font-size="13">RIGHT steering arm</text>
+<text x="110" y="248" text-anchor="middle">M3×12 ISO 7380</text>
+</g>
+<g stroke="#999">
+<line x1="204" y1="65" x2="236" y2="65"/><line x1="146" y1="95" x2="236" y2="95"/><line x1="154" y1="130" x2="236" y2="130"/><line x1="143" y1="175" x2="236" y2="175"/>
+</g>
+<text x="240" y="69">tie-rod eye</text>
+<text x="240" y="99">2.5 mm spacer</text>
+<text x="240" y="134">knuckle arm</text>
+<text x="240" y="179">lock nut</text>
+<g transform="translate(60,0)">
+<rect x="304" y="110" width="80" height="41" fill="#3b4aa0"/>
+<rect x="304" y="80" width="130" height="30" fill="#5a6bc0"/>
+<rect x="307" y="151" width="66" height="47" fill="#c7cdd4" stroke="#555"/>
+<rect x="307" y="182" width="66" height="16" fill="#4a90d9"/>
+<rect x="322" y="80" width="36" height="118" fill="#9aa3ad" stroke="#444"/>
+<path d="M306 80 Q340 60 374 80 Z" fill="#9aa3ad" stroke="#444"/>
+<text x="340" y="232" text-anchor="middle" font-weight="600" font-size="13">LEFT steering arm</text>
+<text x="340" y="248" text-anchor="middle">M3×10 ISO 7380</text>
+</g>
+<g transform="translate(80,40)">
+<rect x="500" y="170" width="200" height="70" fill="#2f6fdc" opacity=".8"/>
+<text x="640" y="214" text-anchor="middle" style="fill:#fff">servo lid</text>
+<rect x="510" y="110" width="70" height="30" fill="#5a6bc0"/>
+<rect x="540" y="80" width="80" height="30" fill="#5a6bc0" opacity=".75"/>
+<rect x="520" y="44" width="180" height="36" fill="#c0392b"/>
+<rect x="527" y="-3" width="66" height="47" fill="#c7cdd4" stroke="#555"/>
+<rect x="527" y="-3" width="66" height="16" fill="#4a90d9"/>
+<rect x="542" y="-3" width="36" height="144" fill="#9aa3ad" stroke="#444"/>
+<path d="M526 140 Q560 160 594 140 Z" fill="#9aa3ad" stroke="#444"/>
+<rect x="666" y="56" width="20" height="114" fill="#ddd" stroke="#777"/>
+<rect x="660" y="44" width="32" height="12" fill="#9aa3ad" stroke="#444"/>
+<text x="700" y="-14" text-anchor="end">servo spline + M2 centre screw ↓</text>
+<text x="560" y="270" text-anchor="middle" font-weight="600" font-size="13">Servo pin</text>
+<text x="560" y="286" text-anchor="middle">M3×12 ISO 7380, head BELOW</text>
+<g stroke="#999">
+<line x1="527" y1="20" x2="490" y2="20"/><line x1="520" y1="62" x2="490" y2="62"/><line x1="540" y1="95" x2="490" y2="95"/><line x1="510" y1="125" x2="490" y2="125"/><line x1="526" y1="147" x2="490" y2="155"/>
+</g>
+<text x="486" y="24" text-anchor="end">lock nut</text>
+<text x="486" y="66" text-anchor="end">PLA saver</text>
+<text x="486" y="99" text-anchor="end">right rod</text>
+<text x="486" y="129" text-anchor="end">left rod</text>
+<text x="486" y="159" text-anchor="end">button head</text>
+</g>
+<text x="20" y="355">Light blue inside the nut = nylon locking ring. Vertical section, scale ~12 px/mm.</text>
+</g>
+</svg>
+</div>
+<table>
+<thead><tr><th>Pin</th><th>Screw</th><th>Stack, top to bottom</th><th>Nut</th></tr></thead>
+<tbody>
+<tr><td>Right steering arm</td><td>M3×12 ISO 7380, from above</td><td>head → right rod eye (2.5) → P1-12 spacer (2.5) → knuckle arm</td><td>nylon lock nut under the arm</td></tr>
+<tr><td>Left steering arm</td><td>M3×10 ISO 7380, from above</td><td>head → left rod eye (2.5) → knuckle arm</td><td>nylon lock nut under the arm</td></tr>
+<tr><td>Servo arm</td><td>M3×12 ISO 7380, from <b>below</b></td><td>head (~0.5 mm above the servo lid) → left rod eye → right rod eye → PLA saver</td><td>nylon lock nut on top of the saver</td></tr>
+</tbody>
+</table>
+<h3>How tight</h3>
+<p>Unlike the wheel axle, the parts here must pivot around the screw shank. Run the lock nut down until the vertical play is gone, then back it off about 1/8 turn. A tie rod lifted and released should drop under its own weight, with no visible gap. The nylon ring keeps the nut in place, so it does not need to be tight. Print the rod eyes at Ø2.9, ream them with a 3.0 mm drill and add a little grease.</p>
+<p class="note">Why the servo pin goes in from below: the low button head fits in the 0.5 mm gap above the servo lid, and the nut ends up on top where a 5.5 mm wrench can reach it.</p>
+</div></section>
+
+<section id="hardware" class="band"><div class="wrap">
+<h2>7. Fasteners and bearings: what the codes mean</h2>
+<table>
+<thead><tr><th>Code</th><th>Meaning</th><th>Used in the steering for</th></tr></thead>
+<tbody>
+<tr><td>M3</td><td>Metric thread, 3 mm major diameter, 0.5 mm coarse pitch (one turn advances 0.5 mm). The number after it is the shank length, e.g. M3×12 is 12 mm long, <b>excluding the head</b> (except countersunk screws).</td><td>Almost everything</td></tr>
+<tr><td>DIN 912</td><td>Socket head cap screw. Ø5.5 head, 3 mm tall, 2.5 mm hex key.</td><td>Upper kingpin M3×8, steering mount M3×8, M3×45 axle</td></tr>
+<tr><td>ISO 7380</td><td>Button head screw (low ~1.65 mm, Ø5.7 head), 2.0 mm hex key. The low head clears the wheel and the servo lid.</td><td>The three tie-rod pins</td></tr>
+<tr><td>DIN 913</td><td>Set screw (grub screw): no head, 1.5 mm hex socket at one end, flat bottom.</td><td>Lower kingpin</td></tr>
+<tr><td>DIN 934</td><td>Regular hex nut, 5.5 mm across flats, 2.4 mm thick.</td><td>2 captive nuts under the floor for the steering mount</td></tr>
+<tr><td>DIN 985</td><td>Nylon-insert lock nut: a plastic ring at one end grips the thread so vibration cannot loosen it. The thread must pass through the whole ring to lock.</td><td>5 pcs: 2 axle ends, 2 steering-arm pins, 1 servo pin</td></tr>
+<tr><td>DIN 125</td><td>Flat M3 washer: 3.2 × 7 × 0.5 mm.</td><td>Axle end, under the lock nut</td></tr>
+<tr><td>Heat-set insert</td><td>Knurled brass threaded insert. Heat it with a soldering iron and press it into a Ø4.0 hole; the plastic melts around the knurls. Gives durable metal threads in printed parts.</td><td>4 pcs, in the 4 yoke ears</td></tr>
+<tr><td>M2 self-tapping</td><td>Pointed screw that cuts its own thread into a plastic pilot hole. Supplied with the SG90.</td><td>2 servo tabs, 1 servo centre screw</td></tr>
+<tr><td>623ZZ</td><td>Deep-groove ball bearing: 3 mm bore, 10 mm OD, 4 mm wide. ZZ = two steel shields.</td><td>Wheel axle, 2 per side</td></tr>
+<tr><td>MR63ZZ</td><td>Miniature ball bearing (MR = miniature): 3 × 6 × 2.5 mm, two steel shields.</td><td>Kingpin, 2 per side (top + bottom)</td></tr>
+<tr><td>PTFE washer</td><td>Slippery Teflon washer, 3.2 × 7 × 0.5 mm. Reduces friction between the ear and the knuckle face.</td><td>4 pcs, top/bottom gap of each knuckle</td></tr>
+<tr><td>Ø3 × Ø5 × 0.5 shim</td><td>Thin, small steel washer that only touches the bearing inner race.</td><td>6 pcs on the two axles</td></tr>
+</tbody>
+</table>
+<h3>Rules used throughout this assembly</h3>
+<ul>
+<li><b>Screws into plastic:</b> never thread directly into load-bearing PETG; use a captive nut (floor) or a brass insert (yoke ears).</li>
+<li><b>Joints that turn a lot and must be smooth</b> (kingpin, wheel axle): ball bearings, with the screw stationary in the inner race.</li>
+<li><b>Joints that turn a little</b> (three tie-rod pins): screw shank as the pin + nylon lock nut + grease.</li>
+<li><b>Screws into inserts with no nut</b> (kingpin): one drop of medium-strength threadlocker (blue, Loctite 243 type) on the thread, keeping it off the plastic. Never use red.</li>
+</ul>
+</div></section>
+
+<section id="order" class="band"><div class="wrap">
+<h2>8. Assembly order</h2>
+<ol class="steps">
+<li><b>Prepare the printed parts.</b> Lightly ream the MR63ZZ pockets with a 6.0 mm drill if their tops sagged. Ream the tie-rod eyes with a 3.0 mm drill.</li>
+<li><b>Heat-set the inserts</b> into the 4 ears of the steering mount: upper ears from above, lower ears from below, flush with the outer face.</li>
+<li><b>Press the bearings into the knuckles:</b> 2 × MR63ZZ (top and bottom) and 2 × 623ZZ (both ends of the Ø10 bore). Press only on the outer race (a socket or a vice with wood jaws), never on the inner race or the shields.</li>
+<li><b>Fit the steering mount to the floor:</b> press 2 M3 DIN 934 nuts into the hex pockets under the floor and drive 2 M3×8 screws from above.</li>
+<li><b>Fit the kingpins:</b> put a PTFE washer on the lower ear, slide the knuckle into the yoke and put the second PTFE washer on top of it. Add threadlocker and drive the M3×8 from above and the M3×8 set screw from below until each tip sits in its bearing inner race. Check: the knuckle turns easily with ~0.3 mm vertical play.</li>
+<li><b>Fit the axles</b> in the order of section 5: drill Ø3.2 through the hub centre first, mount the wheel with the raised hub inward, tighten the lock nut, spin the wheel.</li>
+<li><b>Fit the servo:</b> bolt the servo mount to the floor with 2 M3×6 DIN 912, drop the servo in and fix its tabs with the 2 M2 self-tapping screws. Command the servo to centre (90°) <b>before</b> fitting the saver.</li>
+<li><b>Fit the servo saver</b> with its pin hole pointing to the rear (towards the axle) and fix it with the M2 centre screw.</li>
+<li><b>Fit the three tie-rod pins</b> as in the table of section 6, not forgetting the 2.5 mm spacer on the right. Tighten moderately and check that the rods pivot.</li>
+<li><b>Test:</b> sweep the servo left to right from code. Nothing should jam, bind or bend a rod. Trim the centre and set the servo limit to ±36.4° in firmware (inner wheel just reaches 30°).</li>
+</ol>
+</div></section>
+
+<section id="bom" class="band"><div class="wrap">
+<h2>9. Hardware for the steering assembly</h2>
+<table>
+<thead><tr><th>Type</th><th>Spec</th><th>Qty</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Bearing</td><td>MR63ZZ 3 × 6 × 2.5</td><td>4</td><td>Kingpins</td></tr>
+<tr><td>Bearing</td><td>623ZZ 3 × 10 × 4</td><td>4</td><td>Front axles</td></tr>
+<tr><td>Screw</td><td>M3×8 DIN 912</td><td>4</td><td>2 upper kingpins + 2 steering mount</td></tr>
+<tr><td>Set screw</td><td>M3×8 DIN 913</td><td>2</td><td>Lower kingpins</td></tr>
+<tr><td>Screw</td><td>M3×45 DIN 912</td><td>2</td><td>Front axles</td></tr>
+<tr><td>Screw</td><td>M3×12 ISO 7380</td><td>2</td><td>Servo pin, right steering-arm pin</td></tr>
+<tr><td>Screw</td><td>M3×10 ISO 7380</td><td>1</td><td>Left steering-arm pin</td></tr>
+<tr><td>Screw</td><td>M3×6 DIN 912</td><td>2</td><td>Servo mount to floor</td></tr>
+<tr><td>Lock nut</td><td>M3 DIN 985</td><td>5</td><td>2 axles, 2 steering arms, 1 servo arm</td></tr>
+<tr><td>Nut</td><td>M3 DIN 934</td><td>4</td><td>Captive under the floor: 2 steering mount + 2 servo mount</td></tr>
+<tr><td>Insert</td><td>Heat-set M3, 3 mm long</td><td>4</td><td>4 yoke ears</td></tr>
+<tr><td>PTFE washer</td><td>3.2 × 7 × 0.5</td><td>4</td><td>Kingpin gaps</td></tr>
+<tr><td>Steel shim</td><td>Ø3 × Ø5 × 0.5</td><td>6</td><td>Axles (1 under the head + 2 between the bearings, per side)</td></tr>
+<tr><td>Washer</td><td>M3 DIN 125</td><td>2</td><td>Axle ends</td></tr>
+<tr><td>Self-tapping screw</td><td>M2 (supplied with the servo)</td><td>3</td><td>2 servo tabs + 1 centre screw</td></tr>
+<tr><td>Printed parts</td><td>P1-02, P1-06, P1-07/08, P1-10/11, P1-12, P1-13/14, P1-16</td><td>10</td><td>STL files in <code>hardware/print/stl</code></td></tr>
+</tbody>
+</table>
+<p class="note">Tools: 1.5 / 2.0 / 2.5 mm hex keys, a 5.5 mm wrench or socket for the lock nuts, a PH0 screwdriver, a soldering iron for the inserts, 3.0 and 6.0 mm drills for hand reaming, a 3.2 mm drill for the front wheel hubs, blue threadlocker, lithium or PTFE grease.</p>
+</div></section>
+
+<section id="check" class="band"><div class="wrap">
+<h2>10. What to check on the real build</h2>
+<ul>
+<li><b>Thread length through the lock nuts.</b> In the model, the thread at the three tie-rod pins ends roughly flush with the bottom of the lock nut (0–0.3 mm out). The nylon ring still grips, but one or two threads showing is better practice. If a nut feels loose or does not engage the whole ring, use an M3×14 at the servo pin (there is room above). The two steering-arm nuts sit inside the wheel rim, so before using longer screws there, spin the wheel to check it clears the spokes.</li>
+<li><b>Clearance between knuckle and wheel rim.</b> In the v3 <code>overview</code> nothing overlaps: the arm-pin heads clear the wheel by 2.7 mm (right) / 3.6 mm (left), tie rods by ≥ 3.1 mm and tyres clear the floor plate by 4.5 mm at every angle up to 30°. The only intentional overlaps in the model are the D-tip fit and the axle passing through the solid hub (which must be drilled Ø3.2). Still, turn each wheel and steer to full lock by hand on the real car.</li>
+<li><b>Smooth knuckles</b> after tightening the kingpins; if one is stiff, check that the PTFE washers are exactly 0.5 mm and no insert pokes into the gap.</li>
+</ul>
+</div></section>
+
+</body>
+</html>

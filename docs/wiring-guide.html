@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiring guide · ESP32 Ackermann RC car</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131518);--ink:light-dark(#15171a,#ececea);--mut:light-dark(#5b6168,#9aa1a8);--line:light-dark(#dcdfe3,#30343a);--panel:light-dark(#f4f5f6,#1b1e22);--gnd:light-dark(#1b1b1b,#d4d4d4);--warn:light-dark(#fff1c2,#2f2810);--red:#d62828;--p5:#d6336c;--acc:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;max-width:76ch}
+.note{color:var(--mut);font-size:14px}
+.back{font-size:14px;color:var(--mut)}
+.back a{color:inherit}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:18px 0 0;padding:0;list-style:none;font-size:15px}
+.nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--line)}
+.nav a:hover,.nav a:focus-visible{border-color:var(--acc)}
+section{border-top:1px solid var(--line)}
+.diag{overflow-x:auto;margin:14px 0 8px}
+.diag svg{display:block;width:100%;min-width:780px;height:auto}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:6px;max-width:80ch}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;padding:0;margin:6px 0 0;font-size:14px}
+.key i{display:inline-block;width:26px;height:4px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start;margin-top:14px}
+.two svg{display:block;width:100%;height:auto;max-width:600px}
+dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;font-size:15px}
+dt{font-weight:600;white-space:nowrap}
+dd{margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card svg{display:block;width:100%;height:auto}
+.card h3{margin-top:8px}
+.card p{font-size:15px;margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:14px;color:var(--mut);font-weight:600}
+tr.g th{background:var(--panel);font-size:15px;padding-top:10px}
+td:first-child{white-space:nowrap;font-weight:600}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+ol.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:14px;counter-reset:s}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+ol.steps>li::before{content:"Step " counter(s);font-weight:800;color:var(--acc);font-size:15px;padding-top:2px}
+.steps ul{margin:6px 0 0;padding-left:20px}
+.chk{margin-top:8px;padding:8px 12px;border-left:4px solid #2a9d3f;background:var(--panel);font-size:15px}
+.chk b{color:light-dark(#1f7a31,#5fd07a)}
+.warn{background:var(--warn);border-radius:10px;padding:16px 20px;margin-top:14px}
+.warn ul{margin:0;padding-left:20px;display:grid;gap:8px}
+.t{fill:var(--ink);font-size:15px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.tm{fill:var(--mut);font-size:14px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.tw{fill:#fff;font-size:14px;font-weight:600}
+.tb{font-weight:800;font-size:18px}
+.w{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.v{stroke:var(--red)}.gd{stroke:var(--gnd)}.p5{stroke:var(--p5)}.op{stroke:var(--mut);stroke-dasharray:7 6;stroke-width:3}
+.mo{stroke:#6f7f90}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}ol.steps>li{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.stack tr.g{display:block}}
+@media(prefers-reduced-motion:no-preference){.nav a{transition:border-color .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:8px">
+<div class="wrap">
+<p class="back"><a href="./">← ESP32 Ackermann RC car</a></p>
+<h1>Wiring: ESP32, L298N, Mini 560, two motors, servo</h1>
+<p class="lead">There are three supply rails and they all share <b>one common GND</b>. The 7.4 V battery goes through the switch and feeds the L298N (for the two motors) and the Mini 560. The Mini 560 steps down to 5 V for the servo, and feeds the ESP32 through a diode. The ESP32 sends 3.3 V signals: six wires to the L298N and one to the servo.</p>
+<p class="note">Pin assignment as in <a href="design.md#esp32-pin-map">design.md</a> and the firmware defaults. Always check the silkscreen on your actual boards before plugging in; batches can be labelled slightly differently.</p>
+<ul class="nav">
+<li><a href="#power">Power diagram</a></li><li><a href="#signal">Signal diagram</a></li><li><a href="#l298n">L298N pin-out</a></li><li><a href="#esp32">ESP32 pin-out</a></li><li><a href="#small">Small parts</a></li><li><a href="#table">Wire list</a></li><li><a href="#order">Order of work</a></li><li><a href="#mistakes">Mistakes that kill boards</a></li>
+</ul>
+</div>
+</header>
+
+<section class="band" id="power" style="border-top:0;padding-top:16px">
+<div class="wrap">
+<h2>Power: battery → switch → L298N and Mini 560 → 5 V</h2>
+<figure>
+<div class="diag">
+<svg viewBox="0 0 1060 520" role="img" aria-label="Power diagram: 2S battery through fuse and switch to the 7.4 V VSW rail feeding the L298N and Mini 560; the Mini 560 5 V output feeds the 1000 µF capacitor, the servo and, through a 1N5819 diode, the ESP32; all grounds common.">
+<rect x="30" y="110" width="130" height="170" rx="8" fill="#2a2c30" stroke="var(--line)"/>
+<rect x="45" y="124" width="45" height="140" rx="8" fill="#2f6fdd"/>
+<rect x="100" y="124" width="45" height="140" rx="8" fill="#2f6fdd"/>
+<rect x="55" y="266" width="80" height="7" rx="2" fill="#c0c4c8"/>
+<text class="tw tb" x="67" y="152" text-anchor="middle">+</text><text class="tw tb" x="67" y="254" text-anchor="middle">−</text>
+<text class="tw tb" x="122" y="152" text-anchor="middle">−</text><text class="tw tb" x="122" y="254" text-anchor="middle">+</text>
+<text class="t" x="95" y="306" text-anchor="middle">2 × 18650 in series</text>
+<text class="tm" x="95" y="326" text-anchor="middle">7.4 V · 8.4 V full</text>
+<path class="w gd" d="M122,124 V96 H185 V470 H1030 V170 H1000"/>
+<text class="t" x="560" y="497">Common GND</text>
+<path class="w v" d="M67,124 V70 H195"/>
+<rect x="195" y="60" width="60" height="20" rx="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<line x1="204" y1="70" x2="246" y2="70" stroke="var(--ink)" stroke-width="1.5"/>
+<text class="t" x="225" y="48" text-anchor="middle">3 A fuse</text>
+<path class="w v" d="M255,70 H291"/>
+<circle cx="295" cy="70" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<line x1="298" y1="68" x2="340" y2="48" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+<circle cx="345" cy="70" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<text class="t" x="320" y="34" text-anchor="middle">Switch</text>
+<path class="w v" d="M349,70 H810 V110"/>
+<text class="t" x="560" y="56">VSW rail: 7.4 V after the switch</text>
+<path class="w op" d="M400,70 V100 M400,150 V230 M400,280 V470"/>
+<rect x="391" y="100" width="18" height="50" rx="2" fill="var(--bg)" stroke="var(--mut)" stroke-width="2"/>
+<rect x="391" y="230" width="18" height="50" rx="2" fill="var(--bg)" stroke="var(--mut)" stroke-width="2"/>
+<circle cx="400" cy="195" r="5" fill="var(--mut)"/>
+<text class="tm" x="416" y="130">100 kΩ</text><text class="tm" x="416" y="260">33 kΩ</text>
+<text class="tm" x="388" y="200" text-anchor="end">to GPIO34</text>
+<text class="tm" x="388" y="362" text-anchor="end">battery sense, fit last</text>
+<rect x="490" y="150" width="150" height="80" rx="6" fill="#1f5fbf"/>
+<rect x="505" y="145" width="10" height="10" fill="#d9a400"/><rect x="505" y="225" width="10" height="10" fill="#d9a400"/>
+<rect x="635" y="165" width="10" height="10" fill="#d9a400"/><rect x="635" y="205" width="10" height="10" fill="#d9a400"/>
+<text class="tw" x="522" y="176">IN+</text><text class="tw" x="522" y="218">GND</text>
+<text class="tw" x="626" y="176" text-anchor="end">OUT+</text><text class="tw" x="626" y="218" text-anchor="end">GND</text>
+<text class="tw" x="565" y="198" text-anchor="middle" style="font-size:15px">Mini 560</text>
+<path class="w v" d="M510,145 V70"/>
+<path class="w gd" d="M510,235 V470 M645,210 H652 V470"/>
+<path class="w p5" d="M645,170 H665 V290 H890 M912,290 H940 V330 M700,290 V352 M820,290 V330"/>
+<text class="t" x="735" y="281">5 V rail</text>
+<line x1="682" y1="352" x2="718" y2="352" stroke="var(--ink)" stroke-width="3"/>
+<line x1="682" y1="364" x2="718" y2="364" stroke="var(--ink)" stroke-width="3"/>
+<text class="tm" x="676" y="350" text-anchor="end">+</text>
+<path class="w gd" d="M700,364 V470"/>
+<text class="t" x="724" y="364">1000 µF</text>
+<rect x="800" y="330" width="80" height="70" rx="6" fill="#2b6cb0"/>
+<text class="tw" x="840" y="370" text-anchor="middle">Servo</text>
+<path class="w gd" d="M860,400 V470"/>
+<polygon points="890,278 890,302 912,290" fill="var(--ink)"/>
+<line x1="912" y1="278" x2="912" y2="302" stroke="var(--ink)" stroke-width="3"/>
+<text class="t" x="901" y="266" text-anchor="middle">1N5819</text>
+<rect x="920" y="330" width="80" height="90" rx="6" fill="#1d1f22"/>
+<text class="tw" x="942" y="352" text-anchor="middle" style="font-size:13px">5V</text>
+<text class="tw" x="960" y="384" text-anchor="middle">ESP32</text>
+<text class="tw" x="985" y="412" text-anchor="end" style="font-size:13px">GND</text>
+<path class="w gd" d="M985,420 V470"/>
+<rect x="780" y="110" width="220" height="90" rx="6" fill="#c8102e"/>
+<text class="tw" x="812" y="134" text-anchor="middle">+12V</text>
+<text class="tw" x="900" y="134" text-anchor="middle">+5V</text>
+<text class="tw" x="990" y="175" text-anchor="end">GND</text>
+<text class="tw tb" x="870" y="178" text-anchor="middle">L298N</text>
+<line x1="893" y1="91" x2="907" y2="105" stroke="var(--acc)" stroke-width="3"/><line x1="907" y1="91" x2="893" y2="105" stroke="var(--acc)" stroke-width="3"/>
+<text class="t" x="915" y="100">leave open</text>
+<g fill="var(--red)"><circle cx="400" cy="70" r="5"/><circle cx="510" cy="70" r="5"/></g>
+<g fill="var(--gnd)"><circle cx="400" cy="470" r="5"/><circle cx="510" cy="470" r="5"/><circle cx="652" cy="470" r="5"/><circle cx="700" cy="470" r="5"/><circle cx="860" cy="470" r="5"/><circle cx="985" cy="470" r="5"/></g>
+<g fill="var(--p5)"><circle cx="700" cy="290" r="5"/><circle cx="820" cy="290" r="5"/></g>
+</svg>
+</div>
+<ul class="key">
+<li><i style="background:var(--red)"></i>7.4 V (VSW)</li>
+<li><i style="background:var(--p5)"></i>5 V from the Mini 560</li>
+<li><i style="background:var(--gnd)"></i>Common GND</li>
+<li><i style="background:repeating-linear-gradient(90deg,var(--mut) 0 6px,transparent 6px 11px)"></i>fit last</li>
+<li>A dot is a junction; crossing wires without a dot are not connected.</li>
+</ul>
+<figcaption>Colours show the net, not the insulation colour. On the car, the servo and the ESP32 take 5 V and GND from a small perfboard (the "5 V board") carrying the 1000 µF capacitor, wired to OUT+ and GND of the Mini 560. The servo signal and L298N control wires are in the next diagram.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="signal">
+<div class="wrap">
+<h2>Signals: six wires to the L298N, one to the servo, one GND</h2>
+<p>The ESP32 is drawn from the top, antenna up, as in the pin-out below. The left pin row is the one with 3V3 … 5V; every L298N wire is on that row.</p>
+<figure>
+<div class="diag">
+<svg viewBox="0 0 1060 510" role="img" aria-label="Signal diagram: GPIO25 to ENA, GPIO26 to IN1, GPIO27 to IN2, GPIO32 to IN3, GPIO33 to IN4, GPIO13 to ENB, ESP32 GND to L298N GND, GPIO18 to the servo orange wire; OUT1 OUT2 to the right motor, OUT3 OUT4 to the left motor.">
+<g id="motA">
+<rect x="20" y="75" width="62" height="60" rx="4" fill="#f2c200"/>
+<circle cx="50" cy="105" r="9" fill="#fff" stroke="#b38f00" stroke-width="2"/>
+<rect x="82" y="85" width="43" height="40" rx="8" fill="#b8bec4"/>
+</g>
+<use href="#motA" y="230"/>
+<text class="t" x="72" y="160" text-anchor="middle">Right motor</text>
+<text class="t" x="72" y="390" text-anchor="middle">Left motor</text>
+<path class="w mo" d="M125,95 H170 M125,115 H170 M125,325 H170 M125,345 H170"/>
+<rect x="170" y="50" width="250" height="380" rx="8" fill="#c8102e"/>
+<rect x="250" y="58" width="90" height="72" rx="3" fill="#1f2023"/>
+<path d="M262,62 V126 M274,62 V126 M286,62 V126 M298,62 V126 M310,62 V126 M322,62 V126" stroke="#3a3c40" stroke-width="3"/>
+<text class="tw tb" x="240" y="245" text-anchor="middle">L298N</text>
+<g fill="#d9a400"><rect x="165" y="90" width="10" height="10"/><rect x="165" y="110" width="10" height="10"/><rect x="165" y="320" width="10" height="10"/><rect x="165" y="340" width="10" height="10"/>
+<rect x="415" y="145" width="10" height="10"/><rect x="415" y="175" width="10" height="10"/><rect x="415" y="205" width="10" height="10"/><rect x="415" y="235" width="10" height="10"/><rect x="415" y="265" width="10" height="10"/><rect x="415" y="295" width="10" height="10"/>
+<rect x="225" y="425" width="10" height="10"/><rect x="285" y="425" width="10" height="10"/><rect x="345" y="425" width="10" height="10"/></g>
+<text class="tw" x="182" y="100">OUT1</text><text class="tw" x="182" y="120">OUT2</text>
+<text class="tw" x="182" y="330">OUT3</text><text class="tw" x="182" y="350">OUT4</text>
+<text class="tw" x="406" y="155" text-anchor="end">ENA (jumper off)</text>
+<text class="tw" x="406" y="185" text-anchor="end">IN1</text><text class="tw" x="406" y="215" text-anchor="end">IN2</text>
+<text class="tw" x="406" y="245" text-anchor="end">IN3</text><text class="tw" x="406" y="275" text-anchor="end">IN4</text>
+<text class="tw" x="406" y="305" text-anchor="end">ENB (jumper off)</text>
+<text class="tw" x="230" y="414" text-anchor="middle">+12V</text><text class="tw" x="290" y="414" text-anchor="middle">GND</text><text class="tw" x="350" y="414" text-anchor="middle">+5V</text>
+<path class="w v" d="M230,435 V462"/><text class="t" x="222" y="472" text-anchor="end">from VSW</text>
+<line x1="343" y1="441" x2="357" y2="455" stroke="var(--acc)" stroke-width="3"/><line x1="357" y1="441" x2="343" y2="455" stroke="var(--acc)" stroke-width="3"/>
+<text class="tm" x="364" y="454">leave open</text>
+<path class="w" stroke="#2f6fdd" d="M700,230 C560,230 560,150 420,150"/>
+<path class="w" stroke="#2a9d3f" d="M700,250 C560,250 560,180 420,180"/>
+<path class="w" stroke="#d1a000" d="M700,270 C560,270 560,210 420,210"/>
+<path class="w" stroke="#8e44ad" d="M700,190 C560,190 560,240 420,240"/>
+<path class="w" stroke="#a0623a" d="M700,210 C560,210 560,270 420,270"/>
+<path class="w" stroke="#1597a8" d="M700,350 C560,350 560,300 420,300"/>
+<path class="w gd" d="M700,330 C620,330 620,480 520,480 H300 Q290,480 290,470 V435"/>
+<path class="w op" d="M700,150 H650"/><text class="tm" x="642" y="155" text-anchor="end">battery sense (later)</text>
+<path class="w p5" d="M700,430 H684 V490"/><text class="t" x="676" y="500" text-anchor="end">5 V through the diode</text>
+<rect x="700" y="40" width="180" height="412" rx="8" fill="#1d1f22"/>
+<rect x="725" y="48" width="130" height="44" rx="3" fill="#34373c"/>
+<text x="790" y="75" text-anchor="middle" style="fill:#c8ccd0;font-size:13px">antenna</text>
+<rect x="770" y="450" width="40" height="14" rx="2" fill="#9aa0a6"/>
+<g id="sigpins"></g>
+<g class="tw">
+<text x="712" y="155">34</text><text x="712" y="195">32</text><text x="712" y="215">33</text><text x="712" y="235">25</text><text x="712" y="255">26</text><text x="712" y="275">27</text><text x="712" y="335">GND</text><text x="712" y="355">13</text><text x="712" y="435">5V</text>
+<text x="868" y="235" text-anchor="end">18</text>
+</g>
+<text class="tw tb" x="790" y="292" text-anchor="middle">ESP32</text>
+<text x="790" y="314" text-anchor="middle" style="fill:#c8ccd0;font-size:13px">NodeMCU-32S</text>
+<path class="w" stroke="#f08c00" d="M880,230 H930"/>
+<rect x="930" y="195" width="110" height="70" rx="6" fill="#2b6cb0"/>
+<text class="tw" x="985" y="236" text-anchor="middle">SG90</text>
+<path class="w" stroke="#8d5524" d="M965,265 V300"/><path class="w" stroke="#e03131" d="M985,265 V300"/>
+<text class="t" x="985" y="322" text-anchor="middle">brown, red:</text>
+<text class="t" x="985" y="342" text-anchor="middle">to the 5 V board</text>
+</svg>
+</div>
+<figcaption>TT motors have no polarity: if a wheel turns the wrong way, swap that motor's two wires (or reverse it in menuconfig). Signal wire colours are only there to make tracing easier; any Dupont colour works as long as you note it down.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="l298n">
+<div class="wrap">
+<h2>L298N pin-out</h2>
+<div class="two">
+<figure>
+<svg viewBox="0 0 520 450" role="img" aria-label="L298N module from above: heatsink at the top, OUT1 OUT2 on the left, OUT3 OUT4 on the right, +12V GND +5V terminals bottom left, 5V-EN jumper behind them, ENA IN1 IN2 IN3 IN4 ENB header bottom right.">
+<rect x="40" y="20" width="440" height="400" rx="12" fill="#c8102e"/>
+<g fill="var(--bg)"><circle cx="62" cy="42" r="8"/><circle cx="458" cy="42" r="8"/><circle cx="62" cy="398" r="8"/><circle cx="458" cy="398" r="8"/></g>
+<rect x="180" y="20" width="160" height="120" rx="3" fill="#1f2023"/>
+<path d="M194,26 V134 M208,26 V134 M222,26 V134 M236,26 V134 M250,26 V134 M264,26 V134 M278,26 V134 M292,26 V134 M306,26 V134 M320,26 V134" stroke="#3a3c40" stroke-width="4"/>
+<text class="tw" x="260" y="166" text-anchor="middle" style="font-size:16px">L298N · heatsink</text>
+<rect x="40" y="170" width="52" height="110" rx="4" fill="#2f6fdd"/>
+<g fill="#c0c4c8"><circle cx="66" cy="198" r="14"/><circle cx="66" cy="252" r="14"/></g>
+<g stroke="#6b7076" stroke-width="3"><line x1="58" y1="198" x2="74" y2="198"/><line x1="58" y1="252" x2="74" y2="252"/></g>
+<text class="tw" x="102" y="203">OUT1</text><text class="tw" x="102" y="257">OUT2</text>
+<rect x="428" y="170" width="52" height="110" rx="4" fill="#2f6fdd"/>
+<g fill="#c0c4c8"><circle cx="454" cy="198" r="14"/><circle cx="454" cy="252" r="14"/></g>
+<g stroke="#6b7076" stroke-width="3"><line x1="446" y1="198" x2="462" y2="198"/><line x1="446" y1="252" x2="462" y2="252"/></g>
+<text class="tw" x="418" y="203" text-anchor="end">OUT3</text><text class="tw" x="418" y="257" text-anchor="end">OUT4</text>
+<rect x="70" y="350" width="156" height="58" rx="4" fill="#2f6fdd"/>
+<g fill="#c0c4c8"><circle cx="96" cy="379" r="14"/><circle cx="148" cy="379" r="14"/><circle cx="200" cy="379" r="14"/></g>
+<g stroke="#6b7076" stroke-width="3"><line x1="88" y1="379" x2="104" y2="379"/><line x1="140" y1="379" x2="156" y2="379"/><line x1="192" y1="379" x2="208" y2="379"/></g>
+<text class="tw" x="96" y="340" text-anchor="middle">+12V</text><text class="tw" x="148" y="340" text-anchor="middle">GND</text><text class="tw" x="200" y="340" text-anchor="middle">+5V</text>
+<g fill="#d9a400"><rect x="105" y="290" width="10" height="10"/><rect x="125" y="290" width="10" height="10"/></g>
+<rect x="100" y="286" width="40" height="18" rx="2" fill="#111"/>
+<text class="tw" x="120" y="278" text-anchor="middle">5V-EN jumper</text>
+<g fill="#d9a400"><rect x="265" y="385" width="10" height="10"/><rect x="295" y="385" width="10" height="10"/><rect x="325" y="385" width="10" height="10"/><rect x="355" y="385" width="10" height="10"/><rect x="385" y="385" width="10" height="10"/><rect x="415" y="385" width="10" height="10"/>
+<rect x="265" y="355" width="10" height="10"/><rect x="415" y="355" width="10" height="10"/></g>
+<rect x="262" y="351" width="16" height="48" rx="2" fill="#111" opacity=".85"/><rect x="412" y="351" width="16" height="48" rx="2" fill="#111" opacity=".85"/>
+<g class="tw" style="font-size:13px" text-anchor="middle"><text x="270" y="340">ENA</text><text x="300" y="378">IN1</text><text x="330" y="378">IN2</text><text x="360" y="378">IN3</text><text x="390" y="378">IN4</text><text x="420" y="340">ENB</text></g>
+<text class="tw" x="345" y="300" text-anchor="middle" style="font-size:13px">ENA, ENB jumpers</text>
+</svg>
+<figcaption>The common red 43 × 43 mm L298N module seen from above. The black blocks on ENA and ENB are the factory jumpers.</figcaption>
+</figure>
+<div>
+<dl>
+<dt>OUT1, OUT2</dt><dd>The two wires of the right motor (channel A). Screw terminal: strip ~6 mm, twist tight, clamp.</dd>
+<dt>OUT3, OUT4</dt><dd>The two wires of the left motor (channel B).</dd>
+<dt>+12V</dt><dd>Motor supply: connect <b>VSW</b> (7.4 V after the switch). "12V" is only the terminal name; 7–12 V is fine.</dd>
+<dt>GND</dt><dd>Common GND. This terminal takes two wires: the heavy GND from the battery and a Dupont GND from the ESP32 (cut off the plug, strip it and clamp it together).</dd>
+<dt>+5V</dt><dd><b>Leave open.</b> It is the output of the on-board 7805, only ~0.5 A, not enough for the servo and the ESP32.</dd>
+<dt>5V-EN jumper</dt><dd><b>Keep it.</b> It lets the 7805 power the L298N logic.</dd>
+<dt>ENA, ENB</dt><dd><b>Remove the jumpers</b> and connect GPIO25 (ENA) and GPIO13 (ENB) for PWM speed control. Each position then has 2 pins: one is ENA/ENB, the other is <b>5 V</b>. Power up and measure each pin to GND: never connect a GPIO to the one that reads 5 V.</dd>
+<dt>IN1 … IN4</dt><dd>Direction. IN1, IN2 ← GPIO26, 27 (right motor). IN3, IN4 ← GPIO32, 33 (left motor). The L298N sees a logic high from 2.3 V, so the ESP32's 3.3 V signals work directly.</dd>
+</dl>
+<p class="note" style="margin-top:12px">The L298N drops about 2 V, so with a 7.4 V pack the motors only get 5–6 V. That is expected.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="esp32">
+<div class="wrap">
+<h2>ESP32 NodeMCU-32S pin-out (38 pins)</h2>
+<div class="two">
+<figure>
+<svg id="espfig" viewBox="0 0 600 560" role="img" aria-label="ESP32 NodeMCU-32S pin-out from above, antenna up. Left row top to bottom: 3V3, EN, SVP, SVN, 34, 35, 32, 33, 25, 26, 27, 14, 12, GND, 13, SD2, SD3, CMD, 5V. Right row: GND, 23, 22, TX, RX, 21, GND, 19, 18, 5, 17, 16, 4, 0, 2, 15, SD1, SD0, CLK. Pins in use are coloured."></svg>
+<figcaption>Module side up, antenna at the top, micro-USB at the bottom. Coloured wires are the pins this project uses; faded labels are pins to avoid.</figcaption>
+</figure>
+<div>
+<h3>Pins used</h3>
+<table>
+<thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+<tbody>
+<tr><td><span class="sw" style="background:#2f6fdd"></span>GPIO25</td><td>L298N ENA (right motor PWM)</td></tr>
+<tr><td><span class="sw" style="background:#2a9d3f"></span>GPIO26</td><td>L298N IN1</td></tr>
+<tr><td><span class="sw" style="background:#d1a000"></span>GPIO27</td><td>L298N IN2</td></tr>
+<tr><td><span class="sw" style="background:#8e44ad"></span>GPIO32</td><td>L298N IN3</td></tr>
+<tr><td><span class="sw" style="background:#a0623a"></span>GPIO33</td><td>L298N IN4</td></tr>
+<tr><td><span class="sw" style="background:#1597a8"></span>GPIO13</td><td>L298N ENB (left motor PWM)</td></tr>
+<tr><td><span class="sw" style="background:#f08c00"></span>GPIO18</td><td>Servo signal (orange wire)</td></tr>
+<tr><td><span class="sw" style="background:var(--p5)"></span>5V</td><td>5 V from the 5 V board, through the 1N5819 diode</td></tr>
+<tr><td><span class="sw" style="background:var(--gnd)"></span>GND (left)</td><td>L298N GND terminal</td></tr>
+<tr><td><span class="sw" style="background:var(--gnd)"></span>GND (right)</td><td>5 V board GND</td></tr>
+<tr><td><span class="sw" style="background:var(--mut)"></span>GPIO34</td><td>Battery voltage divider (fit last)</td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:12px">Avoid: GPIO 0, 2, 5, 12, 15 (boot strapping pins: wiring them wrong stops the ESP32 from booting or flashing); SD0–SD3, CMD, CLK (connected to the flash); TX, RX (used for flashing). GPIO 34, 35, SVP and SVN are input-only. All GND pins are connected together on the board.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="small">
+<div class="wrap">
+<h2>Mini 560, servo and the small parts</h2>
+<div class="cards">
+<div class="card">
+<svg viewBox="0 0 260 130" role="img" aria-label="Mini 560: IN+ and GND at one end, OUT+ and GND at the other">
+<rect x="30" y="22" width="200" height="76" rx="5" fill="#1f5fbf"/>
+<rect x="105" y="38" width="50" height="44" rx="5" fill="#2a2c30"/>
+<g fill="#d9a400"><circle cx="44" cy="40" r="6"/><circle cx="44" cy="80" r="6"/><circle cx="216" cy="40" r="6"/><circle cx="216" cy="80" r="6"/></g>
+<g class="tw" style="font-size:13px"><text x="56" y="45">IN+</text><text x="56" y="85">GND</text><text x="204" y="45" text-anchor="end">OUT+</text><text x="204" y="85" text-anchor="end">GND</text></g>
+<text class="t" x="70" y="122" text-anchor="middle" style="font-size:14px">7.4 V in</text>
+<text class="t" x="190" y="122" text-anchor="middle" style="font-size:14px">5 V out</text>
+</svg>
+<h3>Mini 560 (5 V version)</h3>
+<p>Input at one end, output at the other; labels may read VIN/IN+ and VO/OUT+. Leave EN (if present) open. Solder wires straight into the holes. There is no reverse-polarity protection: swapping the input wires destroys it.</p>
+</div>
+<div class="card">
+<svg viewBox="0 0 260 130" role="img" aria-label="SG90 servo with three wires: brown GND, red +5 V, orange signal">
+<rect x="10" y="28" width="100" height="74" rx="6" fill="#2b6cb0"/>
+<circle cx="38" cy="52" r="11" fill="#f2f2f2"/>
+<text class="tw" x="70" y="90" text-anchor="middle">SG90</text>
+<path class="w" stroke="#8d5524" d="M110,48 H212"/><path class="w" stroke="#e03131" d="M110,68 H212"/><path class="w" stroke="#f08c00" d="M110,88 H212"/>
+<rect x="212" y="36" width="34" height="64" rx="3" fill="#2a2c30"/>
+<g class="t" style="font-size:13px"><text x="118" y="43">brown: GND</text><text x="118" y="63">red: +5 V</text><text x="118" y="83">orange: GPIO18</text></g>
+</svg>
+<h3>SG90 servo</h3>
+<p>Plugs into the 3-pin header on the 5 V board in the order GND, 5V, signal. A Dupont wire runs from the header's signal pin to GPIO18. Never power the servo from the ESP32's 5V pin.</p>
+</div>
+<div class="card">
+<svg viewBox="0 0 260 110" role="img" aria-label="1N5819 diode, silver band towards the ESP32">
+<path d="M14,55 H246" stroke="#9aa0a6" stroke-width="3"/>
+<rect x="95" y="40" width="70" height="30" rx="4" fill="#1d1f22"/>
+<rect x="145" y="40" width="10" height="30" fill="#c0c4c8"/>
+<text class="t" x="150" y="30" text-anchor="middle" style="font-size:14px">silver band</text>
+<text class="t" x="14" y="92" style="font-size:14px">from the 5 V board</text>
+<text class="t" x="246" y="92" text-anchor="end" style="font-size:14px">to the ESP32 5V pin</text>
+</svg>
+<h3>1N5819 diode</h3>
+<p>In series in the 5 V lead to the ESP32, silver band towards the ESP32. It stops USB power from flowing back into the servo and the Mini 560 while flashing.</p>
+</div>
+<div class="card">
+<svg viewBox="0 0 260 124" role="img" aria-label="1000 µF electrolytic capacitor: long lead is positive to 5 V, striped side is negative to GND">
+<rect x="95" y="14" width="60" height="74" rx="8" fill="#1f3a8a"/>
+<rect x="137" y="14" width="12" height="74" fill="#c0c4c8"/>
+<g fill="#1f3a8a" font-weight="800" font-size="16" text-anchor="middle"><text x="143" y="40">−</text><text x="143" y="68">−</text></g>
+<path d="M110,88 V118 M143,88 V106" stroke="#9aa0a6" stroke-width="3"/>
+<text class="t" x="102" y="114" text-anchor="end" style="font-size:14px">long lead: 5 V</text>
+<text class="t" x="152" y="104" style="font-size:14px">stripe: GND</text>
+</svg>
+<h3>1000 µF 16 V electrolytic</h3>
+<p>Soldered on the 5 V board right next to the servo header. It absorbs the dip when the servo jerks, so the ESP32 does not reset. Reversed, it can bulge or burst.</p>
+</div>
+<div class="card">
+<svg viewBox="0 0 260 120" role="img" aria-label="TT motor with a 104 ceramic capacitor soldered across the terminals">
+<rect x="14" y="24" width="110" height="64" rx="4" fill="#f2c200"/>
+<circle cx="50" cy="56" r="10" fill="#fff" stroke="#b38f00" stroke-width="2"/>
+<rect x="124" y="32" width="70" height="48" rx="10" fill="#b8bec4"/>
+<g fill="#d9a400"><rect x="194" y="38" width="12" height="8"/><rect x="194" y="66" width="12" height="8"/></g>
+<path d="M206,42 L222,48 M206,70 L222,64" stroke="#9aa0a6" stroke-width="2.5"/>
+<circle cx="228" cy="56" r="15" fill="#e8590c"/>
+<text x="228" y="61" text-anchor="middle" style="fill:#fff;font-size:13px;font-weight:600">104</text>
+<text class="t" x="130" y="112" text-anchor="middle" style="font-size:14px">100 nF across the terminals</text>
+</svg>
+<h3>TT motor + 104 capacitor</h3>
+<p>Solder a 100 nF ceramic capacitor (marked "104") across each motor's terminals, then solder two 20 AWG wires and twist them together. This keeps brush noise from hanging the ESP32 or dropping WiFi.</p>
+</div>
+<div class="card">
+<svg viewBox="0 0 260 120" role="img" aria-label="2 × 18650 series holder, red lead positive, black lead negative">
+<rect x="14" y="18" width="200" height="80" rx="6" fill="#2a2c30"/>
+<rect x="26" y="25" width="176" height="30" rx="12" fill="#2f6fdd"/>
+<rect x="26" y="61" width="176" height="30" rx="12" fill="#2f6fdd"/>
+<rect x="17" y="30" width="6" height="56" fill="#c0c4c8"/>
+<g class="tw tb" text-anchor="middle"><text x="40" y="46">−</text><text x="188" y="46">+</text><text x="40" y="82">+</text><text x="188" y="82">−</text></g>
+<path class="w v" d="M214,40 H250"/><path class="w gd" d="M214,76 H250"/>
+<text class="t" x="232" y="114" text-anchor="middle" style="font-size:14px">red +, black −</text>
+</svg>
+<h3>2S battery (2 × 18650)</h3>
+<p>Two cells of the same type and age, each fully charged. Replace the holder's thin leads with 20 AWG wire. Confirm polarity with a multimeter instead of trusting the wire colour.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="table">
+<div class="wrap">
+<h2>Complete wire list</h2>
+<p>Print it and tick off each wire as you go. Power and motor wiring is 20 AWG silicone wire; Dupont jumpers are for signals only.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>#</th><th>From</th><th>To</th><th>Wire</th><th>Notes</th></tr></thead>
+<tbody>
+<tr class="g"><th colspan="5">7.4 V supply</th></tr>
+<tr><td>1</td><td>Battery + (red)</td><td>3 A fuse → switch → VSW splice</td><td>20 AWG red</td><td>Slow-blow fuse or 2.5–3 A PTC</td></tr>
+<tr><td>2</td><td>Battery − (black)</td><td>Common GND splice</td><td>20 AWG black</td><td>Soldered or a splice connector</td></tr>
+<tr><td>3</td><td>VSW</td><td>L298N +12V</td><td>20 AWG red</td><td></td></tr>
+<tr><td>4</td><td>Common GND</td><td>L298N GND</td><td>20 AWG black</td><td>Carries motor current, keep it short</td></tr>
+<tr><td>5</td><td>VSW</td><td>Mini 560 IN+</td><td>20 AWG red</td><td></td></tr>
+<tr><td>6</td><td>Common GND</td><td>Mini 560 GND (input)</td><td>20 AWG black</td><td></td></tr>
+<tr class="g"><th colspan="5">5 V supply</th></tr>
+<tr><td>7</td><td>Mini 560 OUT+</td><td>5 V board (+)</td><td>20–22 AWG</td><td>Measure 5 V before connecting</td></tr>
+<tr><td>8</td><td>Mini 560 GND (output)</td><td>5 V board (−)</td><td>20–22 AWG</td><td></td></tr>
+<tr><td>9</td><td>5 V board</td><td>Servo header (GND, 5V, signal)</td><td>on the board</td><td>1000 µF right next to the header</td></tr>
+<tr><td>10</td><td>5 V board (+)</td><td>1N5819 diode → ESP32 5V</td><td>Dupont</td><td>Silver band towards the ESP32</td></tr>
+<tr><td>11</td><td>5 V board (−)</td><td>ESP32 GND (right row)</td><td>Dupont</td><td></td></tr>
+<tr class="g"><th colspan="5">Signals (ESP32 → L298N, servo)</th></tr>
+<tr><td>12</td><td>GPIO25</td><td>L298N ENA</td><td>Dupont F–F</td><td>Remove the ENA jumper first</td></tr>
+<tr><td>13</td><td>GPIO26</td><td>L298N IN1</td><td>Dupont F–F</td><td></td></tr>
+<tr><td>14</td><td>GPIO27</td><td>L298N IN2</td><td>Dupont F–F</td><td></td></tr>
+<tr><td>15</td><td>GPIO32</td><td>L298N IN3</td><td>Dupont F–F</td><td></td></tr>
+<tr><td>16</td><td>GPIO33</td><td>L298N IN4</td><td>Dupont F–F</td><td></td></tr>
+<tr><td>17</td><td>GPIO13</td><td>L298N ENB</td><td>Dupont F–F</td><td>Remove the ENB jumper first</td></tr>
+<tr><td>18</td><td>ESP32 GND (left row)</td><td>L298N GND</td><td>Dupont, one end cut</td><td>Mandatory: without it the motors behave randomly</td></tr>
+<tr><td>19</td><td>GPIO18</td><td>Servo header signal pin</td><td>Dupont</td><td>Connects to the servo's orange wire</td></tr>
+<tr class="g"><th colspan="5">Motors</th></tr>
+<tr><td>20</td><td>L298N OUT1, OUT2</td><td>Right motor</td><td>20 AWG, twisted pair</td><td>104 capacitor already on the motor</td></tr>
+<tr><td>21</td><td>L298N OUT3, OUT4</td><td>Left motor</td><td>20 AWG, twisted pair</td><td>104 capacitor already on the motor</td></tr>
+<tr class="g"><th colspan="5">Fit last</th></tr>
+<tr><td>22</td><td>VSW → 100 kΩ → GPIO34 → 33 kΩ → GND</td><td>ESP32 GPIO34</td><td>Dupont</td><td>Add 100 nF from GPIO34 to GND</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="order">
+<div class="wrap">
+<h2>Order of work: one block at a time, measure before moving on</h2>
+<p>Working in this order means any fault shows up in the block you just wired, before it can damage the next one. You need a multimeter, a soldering iron, wire strippers, a small screwdriver and heat-shrink or electrical tape.</p>
+<ol class="steps">
+<li><div><h3>Safety first</h3>
+<p>Take the cells out of the holder whenever you solder or rewire. Only insert them to measure. Never let the two battery leads touch: a shorted 18650 can melt wire insulation.</p></div></li>
+<li><div><h3>Check the battery</h3>
+<p>Measure each cell: 3.7–4.2 V. Insert both and measure the two output leads.</p>
+<div class="chk"><b>Expect:</b> 7.4–8.4 V, positive with the red probe on the red lead. A negative reading means the lead colours are swapped: relabel them.</div></div></li>
+<li><div><h3>Main supply</h3>
+<p>Battery + → fuse → switch → VSW splice. Battery − → common GND splice. These two splices (soldered or with connectors) are where the wires fan out to the L298N and the Mini 560.</p>
+<div class="chk"><b>Measure VSW to GND:</b> 0 V with the switch off, battery voltage with it on.</div></div></li>
+<li><div><h3>Mini 560, output still unconnected</h3>
+<p>Solder VSW to IN+ and GND to the input GND.</p>
+<div class="chk"><b>Switch on, measure OUT+ to GND:</b> 4.9–5.1 V. If you read about 12 V you have the 12 V version (it looks identical): remove it, do not use it.</div></div></li>
+<li><div><h3>5 V board and servo</h3>
+<p>On the perfboard: the 1000 µF capacitor (stripe to GND) and a 3-pin header in the order GND, 5V, signal. Connect OUT+ and GND of the Mini 560. Plug in the servo with the brown wire on GND.</p>
+<div class="chk"><b>Switch on:</b> the servo may twitch once and then stay still (no signal yet). Measure 5 V at the header. The Mini 560 stays cool.</div></div></li>
+<li><div><h3>ESP32 power</h3>
+<p>Unplug USB from the ESP32. 5 V board (+) → 1N5819 (silver band towards the ESP32) → 5V pin. 5 V board (−) → an ESP32 GND pin.</p>
+<div class="chk"><b>Switch on:</b> the ESP32 power LED lights up. The 5V pin reads ≈ 4.6–4.8 V (the diode drops ~0.3 V), 3V3 reads ≈ 3.3 V.</div></div></li>
+<li><div><h3>L298N power</h3>
+<p>VSW → +12V, common GND → GND. Leave +5V open and keep the 5V-EN jumper. Remove the ENA and ENB jumpers and keep them.</p>
+<div class="chk"><b>Switch on:</b> the red LED on the L298N lights up. At ENA (then ENB), measure each pin to GND and mark the one that reads 5 V: no GPIO may ever go there.</div></div></li>
+<li><div><h3>Motors, and a test without code</h3>
+<p>Solder the 104 capacitor and the wires to each motor; right motor to OUT1/OUT2, left motor to OUT3/OUT4. To test: power off, put the ENA jumper back, use Dupont wires to connect IN1 to the +5V terminal and IN2 to GND. Power on for 1–2 seconds.</p>
+<div class="chk"><b>Result:</b> the right motor turns. Swap IN1 and IN2 and it turns the other way. Repeat with ENB, IN3, IN4 for the left motor. Then power off, remove the test wires and take the ENA/ENB jumpers off again.</div></div></li>
+<li><div><h3>Signal wires</h3>
+<p>Switch off. Plug in the six Dupont wires from the table (GPIO25, 26, 27, 32, 33, 13 → ENA, IN1, IN2, IN3, IN4, ENB), the GND from the ESP32 to the L298N GND terminal, and GPIO18 to the signal pin of the servo header.</p>
+<div class="chk"><b>Continuity test (beep mode), power off:</b> each wire from its ESP32 pin to the right L298N pin. Double-check that nothing is plugged into the 5 V pins of ENA/ENB.</div></div></li>
+<li><div><h3>Battery voltage divider (later)</h3>
+<p>Once everything above works with the firmware, add 100 kΩ + 33 kΩ and a 100 nF capacitor on GPIO34. A full 8.4 V pack gives about 2.1 V on GPIO34, safe for the ESP32.</p></div></li>
+</ol>
+<p class="note" style="margin-top:14px">After step 9 the electrical work is done. Next, test each block from code: sweep the servo, then run each motor.</p>
+</div>
+</section>
+
+<section class="band" id="mistakes">
+<div class="wrap">
+<h2>Mistakes that destroy boards or make the car misbehave</h2>
+<div class="warn">
+<ul>
+<li><b>Reversed battery polarity.</b> Neither the Mini 560 nor the L298N is protected. Always measure before the first connection.</li>
+<li><b>A GPIO on the 5 V pin of the ENA/ENB jumper.</b> 5 V on a 3.3 V pin can kill the ESP32.</li>
+<li><b>L298N +5V terminal connected to the Mini 560 5 V rail.</b> Two 5 V sources fight each other. Leave that terminal open.</li>
+<li><b>USB plugged in without the diode.</b> 5 V from the computer flows back into the servo and the Mini 560. Even with the diode, switch the battery off while flashing so the motors cannot start unexpectedly.</li>
+<li><b>No GND wire between the ESP32 and the L298N.</b> Motors do not turn, or turn randomly.</li>
+<li><b>Servo powered from the ESP32 5V pin or the L298N +5V terminal.</b> The voltage dips when steering and the ESP32 resets.</li>
+<li><b>Dupont wires for motor power.</b> Thin wire heats up and drops voltage. Dupont is for signals only.</li>
+<li><b>Wiring with the switch on.</b> One stray wire end is a short. Always switch off or remove the cells.</li>
+<li><b>Running cells below 3 V each.</b> Without a BMS they are permanently damaged. Switch off after every run.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<script>
+{
+const L=['3V3','EN','SVP','SVN','34','35','32','33','25','26','27','14','12','GND','13','SD2','SD3','CMD','5V'];
+const R=['GND','23','22','TX','RX','21','GND','19','18','5','17','16','4','0','2','15','SD1','SD0','CLK'];
+const avoid=new Set(['EN','SD2','SD3','CMD','SD1','SD0','CLK','0','2','5','12','15','TX','RX']);
+const useL={4:['← batt. sense','var(--mut)',1],6:['→ IN3','#8e44ad'],7:['→ IN4','#a0623a'],8:['→ ENA','#2f6fdd'],9:['→ IN1','#2a9d3f'],10:['→ IN2','#d1a000'],13:['→ L298N GND','var(--gnd)'],14:['→ ENB','#1597a8'],18:['← 5 V via diode','var(--p5)']};
+const useR={0:['→ 5 V board GND','var(--gnd)'],8:['→ servo (orange)','#f08c00']};
+const isPow=n=>n==='GND'||n==='5V'||n==='3V3';
+
+const sp=document.getElementById('sigpins');
+if(sp){let h='';for(let i=0;i<19;i++){const y=70+20*i;h+=`<rect x="696" y="${y-4}" width="8" height="8" fill="${useL[i]?'#d9a400':'#5b6066'}"/><rect x="876" y="${y-4}" width="8" height="8" fill="${useR[i]?'#d9a400':'#5b6066'}"/>`}sp.innerHTML=h}
+
+const f=document.getElementById('espfig');
+if(f){
+let h=`<rect x="220" y="20" width="160" height="520" rx="10" fill="#1d1f22"/>
+<rect x="236" y="28" width="128" height="50" rx="3" fill="#34373c"/>
+<path d="M248,66 V40 H264 V66 H280 V40 H296 V66 H312 V40 H328 V66 H344 V40" fill="none" stroke="#9aa0a6" stroke-width="2"/>
+<rect x="236" y="84" width="128" height="150" rx="3" fill="#9aa0a6"/>
+<text x="300" y="166" text-anchor="middle" style="fill:#1d1f22;font-size:15px;font-weight:800">ESP-32S</text>
+<text x="300" y="300" text-anchor="middle" style="fill:#fff;font-size:15px;font-weight:600">NodeMCU-32S</text>
+<text x="300" y="322" text-anchor="middle" style="fill:#c8ccd0;font-size:13px">antenna at the top</text>
+<rect x="280" y="530" width="40" height="18" rx="2" fill="#9aa0a6"/>
+<text x="300" y="518" text-anchor="middle" style="fill:#c8ccd0;font-size:13px">micro-USB</text>`;
+const row=(names,use,left)=>{names.forEach((n,i)=>{const y=100+22*i,px=left?220:380,u=use[i];
+ const x2=left?172:428,anc=left?'end':'start';
+ h+=`<rect x="${px-4}" y="${y-4}" width="8" height="8" fill="${u?'#d9a400':'#5b6066'}"/>`;
+ if(u){h+=`<line x1="${px}" y1="${y}" x2="${left?180:420}" y2="${y}" stroke="${u[1]}" stroke-width="4" stroke-linecap="round"${u[2]?' stroke-dasharray="5 4"':''}/>`}
+ else{h+=`<line x1="${px}" y1="${y}" x2="${left?190:410}" y2="${y}" stroke="var(--line)" stroke-width="1.5"/>`}
+ const cls=u||isPow(n)?'t':'tm',op=avoid.has(n)?' opacity=".55"':'';
+ const lab=u?`<tspan font-weight="800">${n}</tspan> ${u[0]}`:(isPow(n)?`<tspan font-weight="800">${n}</tspan>`:n);
+ h+=`<text class="${cls}" x="${x2}" y="${y+5}" text-anchor="${anc}"${op} style="font-size:14px">${lab}</text>`})};
+row(L,useL,true);row(R,useR,false);
+f.innerHTML=h}
+}
+</script>
+</body>
+</html>

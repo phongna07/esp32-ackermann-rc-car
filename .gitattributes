@@ -1,0 +1,11 @@
+# Large binary CAD files via Git LFS (run `git lfs install` once before the first commit).
+# STL files stay in normal Git so GitHub's 3D viewer can preview them.
+*.f3d  filter=lfs diff=lfs merge=lfs -text
+*.f3z  filter=lfs diff=lfs merge=lfs -text
+*.step filter=lfs diff=lfs merge=lfs -text
+*.stp  filter=lfs diff=lfs merge=lfs -text
+*.3mf  filter=lfs diff=lfs merge=lfs -text
+
+*.stl  binary
+*.png  binary
+*.gif  binary

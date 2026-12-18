@@ -1,0 +1,1409 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>ESP32 Ackermann RC Car: interactive 3D model</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: three-column CAD workbench: controls | 3D viewport | part details; stacks into one column on phones */
+:root{
+  --bg:#e9eef1; --panel:#fbfcfd; --panel2:#f1f5f7; --ink:#16212a; --muted:#56656f; --line:#d2dbe1;
+  --accent:#c4501b; --accent-soft:#f6e1d6; --scene:#e3e9ed; --grid1:#b3c0c9; --grid2:#d1d9df;
+  --label-bg:rgba(251,252,253,.92); --label-ink:#16212a;
+  --c-frame:#2f86a6; --c-steer:#d9542c; --c-drive:#c9971a; --c-elec:#6d57c9; --c-power:#c8302a; --c-wire:#66737e;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e1317; --panel:#141b21; --panel2:#19222a; --ink:#e2e8ed; --muted:#8c9aa5; --line:#26323c;
+  --accent:#f0884a; --accent-soft:#3a2418; --scene:#111920; --grid1:#2b3945; --grid2:#1a242c;
+  --label-bg:rgba(20,27,33,.9); --label-ink:#e2e8ed;
+  --c-frame:#4fa6c6; --c-steer:#ef7450; --c-drive:#e3b43a; --c-elec:#9a86ea; --c-power:#ec5a52; --c-wire:#95a2ad;
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0e1317; --panel:#141b21; --panel2:#19222a; --ink:#e2e8ed; --muted:#8c9aa5; --line:#26323c;
+  --accent:#f0884a; --accent-soft:#3a2418; --scene:#111920; --grid1:#2b3945; --grid2:#1a242c;
+  --label-bg:rgba(20,27,33,.9); --label-ink:#e2e8ed;
+  --c-frame:#4fa6c6; --c-steer:#ef7450; --c-drive:#e3b43a; --c-elec:#9a86ea; --c-power:#ec5a52; --c-wire:#95a2ad;
+  color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+.app{height:100%;display:grid;grid-template-columns:292px minmax(0,1fr) 360px;gap:12px;
+  padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto;min-width:0;display:flex;flex-direction:column}
+.view{position:relative;min-width:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--scene)}
+.view canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sec:last-child{border-bottom:0}
+h1{font-family:var(--font-head);font-weight:600;font-size:22px;line-height:1.1;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-family:var(--font-head);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.spec-line{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:12.5px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.slider{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.slider label{font-size:13px;font-weight:500}
+.slider output{font-family:var(--font-mono);font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums}
+.slider input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.slider .ends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.readout{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12.5px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.readout dt{color:var(--muted)}
+.readout dd{margin:0;font-family:var(--font-mono);font-variant-numeric:tabular-nums;text-align:right}
+.readout .hr{grid-column:1/-1;border-top:1px dashed var(--line);margin:3px 0}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13px}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.checks input{accent-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;user-select:none}
+.chip.off{opacity:.45;text-decoration:line-through}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c-wire)}
+.dot.frame{background:var(--c-frame)}.dot.steer{background:var(--c-steer)}.dot.drive{background:var(--c-drive)}.dot.elec{background:var(--c-elec)}.dot.power{background:var(--c-power)}.dot.wire{background:var(--c-wire)}
+.tabs{display:flex;gap:2px;padding:10px 12px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2;flex-wrap:wrap}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:7px 9px;color:var(--muted);font-weight:500}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent);background:none}
+.tabpane{padding:10px 12px 16px;display:flex;flex-direction:column;gap:4px}
+.group-h{font-family:var(--font-head);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:10px 4px 4px;display:flex;gap:6px;align-items:center}
+.row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px;min-width:0}
+.row:hover{background:var(--panel2)}
+.row.sel{background:var(--accent-soft)}
+.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{font-family:var(--font-mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.wire-sw{width:18px;height:4px;border-radius:2px;flex:none}
+.detail{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;background:var(--panel2)}
+.detail h3{font-family:var(--font-head);font-size:18px;font-weight:600;margin:0;line-height:1.15;text-wrap:balance}
+.detail .cat{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.detail p{margin:0;font-size:13px}
+.detail .k{font-family:var(--font-head);font-weight:600;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.detail .conns{display:flex;flex-direction:column;gap:2px}
+.detail .empty{color:var(--muted);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--font-head);font-weight:600;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--panel2)}
+.note{font-size:12.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.note b{color:var(--ink)}
+.step{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.step:hover{border-color:var(--accent)}
+.step.sel{border-color:var(--accent);background:var(--accent-soft)}
+.step .n{font-family:var(--font-mono);font-size:11px;color:var(--accent)}
+.step h4{margin:0;font-family:var(--font-head);font-size:15px;font-weight:600}
+.step p{margin:0;font-size:12.5px;color:var(--muted)}
+.hud{position:absolute;left:12px;bottom:10px;font-size:11.5px;color:var(--muted);background:var(--label-bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;pointer-events:none}
+.tip{position:absolute;pointer-events:none;background:var(--label-bg);color:var(--label-ink);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;white-space:nowrap;transform:translate(12px,12px)}
+.lbl{pointer-events:auto;cursor:pointer;font-family:var(--font-body);font-size:11px;font-weight:500;color:var(--label-ink);background:var(--label-bg);border:1px solid var(--line);border-left:3px solid var(--c-wire);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.lbl.frame{border-left-color:var(--c-frame)}.lbl.steer{border-left-color:var(--c-steer)}.lbl.drive{border-left-color:var(--c-drive)}.lbl.elec{border-left-color:var(--c-elec)}.lbl.power{border-left-color:var(--c-power)}
+.lbl.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dim{pointer-events:none;font-family:var(--font-mono);font-size:11px;color:var(--ink);background:var(--label-bg);border-radius:3px;padding:0 5px}
+.err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
+@media (max-width:1100px){
+  .app{grid-template-columns:270px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .panel.right{grid-column:1/-1;max-height:none}
+  html,body{height:auto}
+  .app{height:auto}
+  .view{height:78vh}
+  .panel.left{max-height:78vh}
+}
+@media (max-width:720px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .view{height:62vh;order:-1}
+  .panel.left{max-height:none}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+
+<div class="app">
+  <aside class="panel left" aria-label="Controls">
+    <div class="sec">
+      <h1>ESP32 Ackermann RC Car</h1>
+      <p class="sub">1:1 assembly model in mm, component sizes from the supplier datasheets: PETG frame, SG90 servo Ackermann steering, 2 TT motors driving the rear wheels, ESP32 NodeMCU-32S, 2S 18650 battery.</p>
+      <div class="spec-line"><span>L 150</span><span>track 139 / 138</span><span>kingpin 95</span><span>wheel Ø65</span><span>clearance 18</span></div>
+    </div>
+    <div class="sec">
+      <h2>View</h2>
+      <div class="btns" id="views">
+        <button data-v="iso" class="on">Perspective</button>
+        <button data-v="top">Top</button>
+        <button data-v="side">Side</button>
+        <button data-v="front">Front</button>
+        <button data-v="bottom">Bottom</button>
+        <button data-v="steer">Steering</button>
+        <button data-v="elec">Electronics</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Steering &amp; throttle simulation</h2>
+      <div class="slider">
+        <label for="steer">Steering</label><output id="steerOut">0%</output>
+        <input id="steer" type="range" min="-100" max="100" value="0" step="1">
+        <div class="ends"><span>← Right 30°</span><span>Left 30° →</span></div>
+      </div>
+      <div class="slider">
+        <label for="thr">Ga</label><output id="thrOut">0%</output>
+        <input id="thr" type="range" min="-100" max="100" value="0" step="1">
+        <div class="ends"><span>Reverse</span><span>Forward ~0.6 m/s</span></div>
+      </div>
+      <div class="btns"><button id="center">Center &amp; stop</button><button id="sweep">Sweep servo</button></div>
+      <dl class="readout" id="readout">
+        <dt>Servo angle (from centre)</dt><dd id="r-servo">0.0°</dd>
+        <dt>δ left wheel</dt><dd id="r-dl">0.0°</dd>
+        <dt>δ right wheel</dt><dd id="r-dr">0.0°</dd>
+        <dt>Ideal Ackermann δ outer</dt><dd id="r-ideal">–</dd>
+        <dt>Ackermann error</dt><dd id="r-err">–</dd>
+        <div class="hr"></div>
+        <dt>Turning radius (rear axle centre)</dt><dd id="r-R">∞</dd>
+        <dt>Rear wheel PWM inner / outer</dt><dd id="r-pwm">100 / 100%</dd>
+        <dt>Body speed</dt><dd id="r-v">0.00 m/s</dd>
+      </dl>
+    </div>
+    <div class="sec">
+      <h2>Exploded view</h2>
+      <div class="slider">
+        <label for="explode">Explode</label><output id="expOut">0%</output>
+        <input id="explode" type="range" min="0" max="100" value="0" step="1">
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Display</h2>
+      <div class="checks">
+        <label><input type="checkbox" id="o-wires" checked> Wires</label>
+        <label><input type="checkbox" id="o-labels" checked> Labels</label>
+        <label><input type="checkbox" id="o-dims"> Dimensions</label>
+        <label><input type="checkbox" id="o-geo" checked> Steering geometry</label>
+        <label><input type="checkbox" id="o-xray"> X-ray frame</label>
+        <label><input type="checkbox" id="o-cg"> Centre of gravity</label>
+      </div>
+      <h2>Part groups</h2>
+      <div class="chips" id="cats"></div>
+    </div>
+  </aside>
+
+  <main class="view" id="view" aria-label="3D model">
+    <div class="hud" id="hud">Drag to orbit · right-drag to pan · scroll to zoom · click a part to see how it is mounted</div>
+    <div class="tip" id="tip" hidden></div>
+  </main>
+
+  <aside class="panel right" aria-label="Part details">
+    <div class="detail" id="detail">
+      <p class="empty">Select a part in the model or in the list to see its specs, how it mounts to the frame and what it connects to.</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="parts">Parts</button>
+      <button data-tab="wiring">Wiring</button>
+      <button data-tab="pins">ESP32 pins</button>
+      <button data-tab="build">Build</button>
+    </div>
+    <div class="tabpane" id="tab-parts"></div>
+    <div class="tabpane" id="tab-wiring" hidden></div>
+    <div class="tabpane" id="tab-pins" hidden></div>
+    <div class="tabpane" id="tab-build" hidden></div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script>
+(function(){
+'use strict';
+const view = document.getElementById('view');
+if (typeof THREE === 'undefined') { view.insertAdjacentHTML('beforeend','<div class="err">Could not load the 3D library (three.js). Check the network connection and reload the page.</div>'); return; }
+
+const V3 = THREE.Vector3, D2R = Math.PI/180;
+const fmt = (v, d=1) => v.toFixed(d);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- renderer / scene ---------- */
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const labelRenderer = new THREE.CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+view.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 2, 8000);
+camera.position.set(-250, 250, 330);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(80, 28, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+controls.minDistance = 60;
+controls.maxDistance = 1600;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x50606c, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 1.05);
+sun.position.set(180, 420, 220);
+sun.target.position.set(80, 0, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-260, right:260, top:260, bottom:-260, near:50, far:1000});
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35);
+fill.position.set(-300, 150, -250);
+scene.add(fill);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.ShadowMaterial({opacity:0.22}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+let grid = null;
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function applyTheme(){
+  scene.background = new THREE.Color(cssVar('--scene') || '#e3e9ed');
+  if (grid) scene.remove(grid);
+  grid = new THREE.GridHelper(1000, 100, new THREE.Color(cssVar('--grid1')||'#b3c0c9'), new THREE.Color(cssVar('--grid2')||'#d1d9df'));
+  grid.position.set(80, 0.05, 0);
+  scene.add(grid);
+  const dimColor = new THREE.Color(cssVar('--muted') || '#56656f');
+  dimLines.forEach(l => l.material.color.copy(dimColor));
+}
+const dimLines = [];
+
+/* ---------- materials ---------- */
+function std(c, r=.5, m=0, extra={}){ return new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:r, metalness:m}, extra)); }
+const M = {
+  petg: std(0x2f86a6,.48), petgB: std(0x3a95b6,.48), petgC: std(0x2a7896,.5),
+  pla: std(0xdf5229,.48), yellow: std(0xf2b822,.55), rubber: std(0x1f2124,.93), white: std(0xeeeeea,.55),
+  steel: std(0xc4c9cf,.3,.9), screw: std(0x8e959d,.38,.85), dark: std(0x2a2d31,.6,.3), black: std(0x18191b,.6),
+  brass: std(0xc9a14b,.33,.9), copper: std(0xd99a4e,.35,.85), gold: std(0xd9b45a,.3,.9),
+  pcbBlack: std(0x15181c,.55), pcbRed: std(0xa5252b,.55), pcbBlue: std(0x1c4c9a,.55), perf: std(0xc59f63,.7),
+  servo: std(0x2b62c6,.32,0,{transparent:true, opacity:.86}), sink: std(0x2a2c30,.42,.65), term: std(0x2a7be0,.5),
+  cell: std(0x2f62c2,.42), holder: std(0x1c1d20,.7), shield: std(0xd6dadf,.28,.85),
+  capBlue: std(0x2656a6,.45), capBlack: std(0x1d1e22,.45), ceramic: std(0xe2a23a,.6), resistor: std(0xd9c79c,.6),
+  shrink: std(0x121314,.8), strap: std(0x3a3d42,.95), can: std(0xc9ced4,.27,.9), chip: std(0x111317,.5),
+  led: std(0xff3b30,.3,0,{emissive:0x7a1010}), ledB: std(0x3b82ff,.3,0,{emissive:0x10307a}), glass: std(0xdfeff5,.08,0,{transparent:true, opacity:.45}),
+  ptfe: std(0xf4f4f0,.6), velcro: std(0x2f3237,.95)
+};
+const WIRE_COL = {red:0xd7342b, black:0x2b2d31, orange:0xf28c28, yellow:0xf2cf2a, green:0x2fae5a, blue:0x2e6fd6, purple:0x8a4fd1, gray:0x8d949b, white:0xececec, brown:0x7a4a2a};
+
+/* ---------- geometry helpers ---------- */
+function mesh(geo, mat, parent, x=0, y=0, z=0){ const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+function box(p, x0, x1, y0, y1, z0, z1, mat, r=0){
+  const w=x1-x0, h=y1-y0, d=z1-z0;
+  const g = (r>0 && THREE.RoundedBoxGeometry) ? new THREE.RoundedBoxGeometry(w,h,d,2,Math.min(r, w/2-.01, h/2-.01, d/2-.01)) : new THREE.BoxGeometry(w,h,d);
+  return mesh(g, mat, p, (x0+x1)/2, (y0+y1)/2, (z0+z1)/2);
+}
+function cyl(p, r, len, mat, axis, x, y, z, seg=24, rTop){
+  const m = mesh(new THREE.CylinderGeometry(rTop ?? r, r, len, seg), mat, p, x, y, z);
+  if (axis==='x') m.rotation.z = Math.PI/2; else if (axis==='z') m.rotation.x = Math.PI/2;
+  return m;
+}
+function ring(p, ro, ri, len, mat, axis, x, y, z, seg=28){
+  const s = new THREE.Shape(); s.absarc(0,0,ro,0,Math.PI*2,false);
+  const h = new THREE.Path(); h.absarc(0,0,ri,0,Math.PI*2,true); s.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(s, {depth:len, bevelEnabled:false, curveSegments:seg}); g.translate(0,0,-len/2);
+  const m = mesh(g, mat, p, x, y, z);
+  if (axis==='x') m.rotation.y = Math.PI/2; else if (axis==='y') m.rotation.x = Math.PI/2;
+  return m;
+}
+// shape in (x,z) plane extruded downward from yTop
+function extrudeXZ(p, shape, yTop, depth, mat, seg=24){
+  const g = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled:false, curveSegments:seg});
+  g.rotateX(Math.PI/2);
+  return mesh(g, mat, p, 0, yTop, 0);
+}
+// shape in (x,y) plane extruded along +z from z0
+function extrudeXY(p, shape, z0, depth, mat, seg=24){
+  const g = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled:false, curveSegments:seg});
+  return mesh(g, mat, p, 0, 0, z0);
+}
+function roundRect(x0, y0, x1, y1, r){
+  const s = new THREE.Shape();
+  s.moveTo(x0+r, y0); s.lineTo(x1-r, y0); s.quadraticCurveTo(x1, y0, x1, y0+r); s.lineTo(x1, y1-r); s.quadraticCurveTo(x1, y1, x1-r, y1);
+  s.lineTo(x0+r, y1); s.quadraticCurveTo(x0, y1, x0, y1-r); s.lineTo(x0, y0+r); s.quadraticCurveTo(x0, y0, x0+r, y0); return s;
+}
+function circlePath(cx, cy, r){ const h = new THREE.Path(); h.absarc(cx, cy, r, 0, Math.PI*2, true); return h; }
+const UP = new V3(0,1,0);
+// M3 socket screw: origin = underside of head, shank along dir
+function screw(p, x, y, z, dir, len, opts={}){
+  const g = new THREE.Group(); const hr = opts.headR ?? 2.75, hh = opts.headH ?? 3, sr = opts.r ?? 1.5;
+  cyl(g, hr, hh, M.screw, 'y', 0, -hh/2, 0, 18);
+  cyl(g, hr*.45, .6, M.black, 'y', 0, -hh-.05, 0, 6);
+  cyl(g, sr, len, M.screw, 'y', 0, len/2, 0, 12);
+  g.position.set(x,y,z); g.quaternion.setFromUnitVectors(UP, new V3(...dir).normalize()); p.add(g); return g;
+}
+function nut(p, x, y, z, axis='y', t=2.4){ const m = cyl(p, 3.15, t, M.screw, axis, x, y, z, 6); return m; }
+function insert(p, x, y, z, axis='y', len=4){ return ring(p, 2.3, 1.5, len, M.brass, axis, x, y, z, 16); }
+function washer(p, x, y, z, axis='y', ro=3.5, mat=M.steel){ return ring(p, ro, 1.6, .5, mat, axis, x, y, z, 20); }
+function silk(p, x0, z0, w, d, y, draw, opts={}){
+  const ppm = 18, c = document.createElement('canvas'); c.width = Math.round(w*ppm); c.height = Math.round(d*ppm);
+  const ctx = c.getContext('2d'); ctx.scale(ppm, ppm); draw(ctx);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  const mat = new THREE.MeshStandardMaterial({map:t, transparent:true, roughness:.6, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
+  const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI/2);
+  const m = new THREE.Mesh(g, mat); m.position.set(x0+w/2, y, z0+d/2); m.receiveShadow = true; p.add(m); return m;
+}
+function txt(ctx, s, x, y, size, color='#f2f2f2', align='center', rot=0){
+  ctx.save(); ctx.translate(x,y); if (rot) ctx.rotate(rot);
+  ctx.fillStyle = color; ctx.font = `600 ${size}px "IBM Plex Mono", monospace`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, 0, 0); ctx.restore();
+}
+function perfDraw(w, d){ return ctx => { for (let x=1.27; x<w; x+=2.54) for (let z=1.27; z<d; z+=2.54){ ctx.fillStyle='#c8873e'; ctx.beginPath(); ctx.arc(x,z,.75,0,7); ctx.fill(); ctx.fillStyle='#3b2a1a'; ctx.beginPath(); ctx.arc(x,z,.4,0,7); ctx.fill(); } }; }
+
+/* ---------- part registry ---------- */
+const P = {}; const PARTS = [];
+const CATS = {
+  frame:{name:'3D-printed frame'}, steer:{name:'Steering & front wheels'}, drive:{name:'Rear drive'},
+  elec:{name:'Control electronics'}, power:{name:'Power & protection'}, wire:{name:'Wires'}
+};
+function part(id, meta, parent){
+  const g = new THREE.Group(); g.name = id; (parent||scene).add(g);
+  const p = {id, g, meta, cat:meta.cat, explode:new V3().fromArray(meta.explode||[0,0,0]), base:new V3(), mats:[], meshes:[], anchors:{}};
+  P[id] = p; PARTS.push(p); return g;
+}
+function anchor(id, name, x, y, z){ const o = new THREE.Object3D(); o.position.set(x,y,z); P[id].g.add(o); P[id].anchors[name] = o; return o; }
+
+/* ================= CHASSIS ================= */
+const PLATE_TOP = 21.5, PLATE_T = 3.5, PLATE_BOT = PLATE_TOP - PLATE_T;
+// TT motor per the hshop drawing: gearbox 18.8 mm thick along the shaft, 22.5 mm tall; output shaft Ø5.4 (double-D 3.7), protruding 9.8 / 9.0 mm.
+const MOTOR_Z = 42.1, REAR_Z = 69;          // gearbox centre / rear wheel centre (|z|)
+const CR_X0 = -13, CR_X1 = 26.8, CR_W1 = 25;  // cut-out / tray floor up to x = 26.8; walls up to x = 25
+// Floor screw points: M3 nuts pressed into hex pockets on the underside (no inserts in the 3.5 mm floor)
+const NUTS = [[150,20],[150,-20],[159.5,5.5],[159.5,-5.5],[159.3,-25],[190,13],[190,-13],
+  [60.5,-37.5],[60.5,-14.5],[106.5,-37.5],[106.5,-14.5],
+  [-18,31],[-19.6,45],[-18,-31],[-19.6,-45],[30,27.3],[30,-27.3]];
+const TAPE_M = std(0xe9e4d8, .95);           // double-sided foam tape stuck directly on the floor
+{
+  const g = part('chassis', {cat:'frame', name:'Chassis plate', label:[60,26,-52],
+    spec:'PETG, 3.5 mm thick. The rear is 100 mm wide; from x≈110 mm the plate tapers to 60 mm at the nose so the front wheels can steer ±30° without rubbing. Two 39.8 × 21.3 mm cut-outs at the rear edge let the motor-mount trays drop in (the TT gearbox bottom sits 0.25 mm below the top surface). 3.5 mm longitudinal ribs along both mid-body edges and the nose; no centre rib, which leaves a wiring lane.',
+    mount:'The common base. No heat-set inserts in the floor (3.5 mm is thinner than an insert): every module is fastened with M3 screws from above into M3 nuts pressed into 5.6 mm hex pockets, 2.5 mm deep, on the underside (visible in the bottom view). A rectangular hole in the nose lets the servo body drop through, servo base flush with the underside.',
+    link:'Not electrical. Power wires run on top of the plate in lanes: left lane between the battery and the left motor mount, centre lane (z −10…0) between the ESP32 tray and the L298N.',
+    mass:52});
+  const s = new THREE.Shape();
+  s.moveTo(-42,-50); s.lineTo(CR_X0,-50); s.lineTo(CR_X0,-28.7); s.lineTo(CR_X1,-28.7); s.lineTo(CR_X1,-50);
+  s.lineTo(104,-50); s.quadraticCurveTo(108,-50,110,-46); s.lineTo(117,-33); s.quadraticCurveTo(119,-30,123,-30);
+  s.lineTo(182,-30); s.quadraticCurveTo(197,-30,197,-12); s.lineTo(197,12); s.quadraticCurveTo(197,30,182,30); s.lineTo(123,30);
+  s.quadraticCurveTo(119,30,117,33); s.lineTo(110,46); s.quadraticCurveTo(108,50,104,50);
+  s.lineTo(CR_X1,50); s.lineTo(CR_X1,28.7); s.lineTo(CR_X0,28.7); s.lineTo(CR_X0,50);
+  s.lineTo(-42,50); s.quadraticCurveTo(-48,50,-48,44);
+  s.lineTo(-48,-44); s.quadraticCurveTo(-48,-50,-42,-50);
+  const hole = new THREE.Path(); hole.moveTo(165.6,-6.4); hole.lineTo(189.2,-6.4); hole.lineTo(189.2,6.4); hole.lineTo(165.6,6.4); hole.lineTo(165.6,-6.4); s.holes.push(hole);
+  s.holes.push(circlePath(-20, 0, 5), circlePath(20, 0, 5));
+  extrudeXZ(g, s, PLATE_TOP, PLATE_T, M.petg);
+  const T = PLATE_TOP;
+  // ribs
+  box(g, 35,104, T,T+3.5, 48,50, M.petg); box(g, 35,104, T,T+3.5, -50,-48, M.petg);
+  box(g, 171,182, T,T+3.5, 28,30, M.petg); box(g, 171,182, T,T+3.5, -30,-28, M.petg);
+  box(g, 123,143, T,T+3.5, 28,30, M.petg); box(g, 123,143, T,T+3.5, -30,-28, M.petg);
+  // captive M3 nuts in hex pockets on the underside
+  NUTS.forEach(([x,z]) => nut(g, x, PLATE_BOT+1.2, z, 'y'));
+}
+
+/* ================= FRONT STEERING MOUNT ================= */
+const KP_Z = 47.5;          // v3: half the kingpin spacing (overview: kp_half_track)
+const D_SPACER = 2;         // v3: Ø10 spacer of the D-adapter (overview: d_spacer_len)
+const WHEEL_OFF = 5.1 + D_SPACER + 15;   // wheel centre to kingpin: shoulder 4.5→5.1 + spacer + 15 mm hub
+{
+  const g = part('steerMount', {cat:'steer', name:'Steering mount: beam & kingpin yokes', explode:[0,18,0], label:[150,52,0],
+    spec:'PETG, printed LYING DOWN (face x = 156 on the bed) so the yoke ears and uprights follow the layer lines with no 90° overhang. 4.5 mm base block, 2 uprights, 4.5 mm upper ear and 3.5 mm lower ear, both with Ø4.0 holes for M3 heat-set inserts (v2: dropped the printed Ø4 pin on the lower ear). Kingpin centres 95 mm apart (v3, was 108 mm), on the front axle line (x = 150 mm). Overall width 104 mm.',
+    mount:'The base block is fastened with 2 M3×8 screws into captive nuts under the floor at z = ±20 mm. Press M3 inserts into all 4 ears. Put a 0.5 mm M3 PTFE washer in each gap, slide in the knuckle (with its 2 MR63ZZ bearings pressed in), drive an M3×8 screw from above through the upper-ear insert and an M3×8 set screw from below through the lower-ear insert; each shank passes through an MR63ZZ inner race. The screws only clamp into their own ear and never pull the ears together, so the knuckle turns on balls with ~0.3 mm axial play.',
+    link:'Holds the left/right knuckles. Lowest point is the lower ear at 17 mm (the set screw is flush with its underside, no screw head sticks out). Uprights clear the axle screw heads by ≥ 2.5 mm at every steering angle.', mass:9});
+  const T = PLATE_TOP;
+  box(g, 144,156, T,26, -30,30, M.petgB, .8);
+  for (const s of [1,-1]){
+    box(g, 145,155, T,26, s>0?30:-(KP_Z-11), s>0?KP_Z-11:-30, M.petgB);
+    box(g, 145,155, 17,49.5, s>0?KP_Z-14.5:-(KP_Z-11), s>0?KP_Z-11:-(KP_Z-14.5), M.petgB, .6);
+    for (const [y0,y1] of [[45,49.5],[17,20.5]]){
+      box(g, 145.5,154.5, y0,y1, s>0?KP_Z-14.5:-KP_Z, s>0?KP_Z:-(KP_Z-14.5), M.petgB);
+      cyl(g, 4.5, y1-y0, M.petgB, 'y', 150, (y0+y1)/2, s*KP_Z, 28);
+    }
+    insert(g, 150, 47.25, s*KP_Z, 'y', 4);                          // insert in upper ear
+    insert(g, 150, 19, s*KP_Z, 'y', 3);                             // v2: insert in lower ear (17.5 → 20.5), no printed pin
+    const gs = new THREE.Shape(); gs.moveTo(0,0); gs.lineTo(9,0); gs.lineTo(9,12); gs.lineTo(0,0);
+    const gm = extrudeXY(g, gs, 0, 3, M.petgB);
+    gm.position.set(s>0 ? 148.5 : 151.5, 26, s>0 ? KP_Z-24 : -(KP_Z-24)); gm.rotation.set(0, s>0 ? -Math.PI/2 : Math.PI/2, 0);
+    washer(g, 150, 44.75, s*KP_Z, 'y', 3.5, M.ptfe); washer(g, 150, 20.75, s*KP_Z, 'y', 3.5, M.ptfe);   // PTFE M3 Ø7 × 0,5 in both gaps
+  }
+  screw(g, 150, 26, 20, [0,-1,0], 8); screw(g, 150, 26, -20, [0,-1,0], 8);
+}
+
+/* ================= FRONT CORNERS (pivot groups) ================= */
+const ARM_L = 14, ARM_A = 24*D2R, ARM_X = ARM_L*Math.cos(ARM_A), ARM_Z = ARM_L*Math.sin(ARM_A);
+const SH_X = 172, HORN_X = -10, HORN_Z = 0;
+const ARM_Y0 = 39.05, ARM_Y1 = 42.55;             // steering arm
+const rodY = s => s>0 ? 46.3 : 43.8;               // right rod on top, left rod below
+const pivots = {};
+function ddShape(R, F){
+  const al = Math.acos(F/R), sh = new THREE.Shape();
+  sh.moveTo(F, R*Math.sin(al)); sh.absarc(0,0,R, al, Math.PI-al, false); sh.lineTo(-F, -R*Math.sin(al));
+  sh.absarc(0,0,R, Math.PI+al, 2*Math.PI-al, false); sh.lineTo(F, R*Math.sin(al)); return sh;
+}
+function buildWheel(p, opts){
+  // local axle along z, centre at origin; hub tube toward local -z (16 mm: -15 → +1)
+  const orient = new THREE.Group(); p.add(orient); if (opts.flip) orient.rotation.y = Math.PI;
+  const spin = new THREE.Group(); orient.add(spin);
+  const prof = [[26,-12.6],[29.5,-13],[31.6,-12.4],[32.5,-10.8],[32.5,10.8],[31.6,12.4],[29.5,13],[26,12.6]].map(([r,y])=>new THREE.Vector2(r,y));
+  const tg = new THREE.LatheGeometry(prof, 56); tg.rotateX(Math.PI/2);
+  mesh(tg, M.rubber, spin);
+  const tb = new THREE.BoxGeometry(2.4, .9, 8.5);
+  for (let i=0;i<32;i++){
+    const a = i/32*Math.PI*2, zz = (i%2? 5.2 : -5.2);
+    const m = mesh(tb, M.rubber, spin, Math.cos(a)*32.7, Math.sin(a)*32.7, zz); m.rotation.z = a + Math.PI/2;
+  }
+  ring(spin, 26.2, 24, 24, M.yellow, 'z', 0,0,0, 48);
+  ring(spin, 27.2, 24, 1.2, M.yellow, 'z', 0,0,11.4, 48); ring(spin, 27.2, 24, 1.2, M.yellow, 'z', 0,0,-11.4, 48);
+  const web = new THREE.Shape(); web.absarc(0,0,24.2,0,Math.PI*2,false); web.holes.push(circlePath(0,0,5.8));
+  for (let i=0;i<6;i++){ const a=i/6*Math.PI*2; web.holes.push(circlePath(Math.cos(a)*15, Math.sin(a)*15, 5.6)); }
+  const wg = new THREE.ExtrudeGeometry(web, {depth:2.6, bevelEnabled:false, curveSegments:28}); wg.translate(0,0,-1.3);
+  mesh(wg, M.yellow, spin);
+  ring(spin, 6, 2.75, 16, M.yellow, 'z', 0,0,-7, 24);
+  for (let i=0;i<6;i++){ box(spin, -1,1, 6,23.5, -1.3,1.3, M.yellow); }
+  spin.children.slice(-6).forEach((r,i)=>{ const a=(i+.5)/6*Math.PI*2; r.position.set(Math.cos(a)*14.7, Math.sin(a)*14.7, 0); r.rotation.z = a - Math.PI/2; });
+  // double-D bore 5,4 × 3,7 through the hub
+  const dg = new THREE.ExtrudeGeometry(ddShape(2.75, 1.9), {depth:16.2, bevelEnabled:false}); dg.translate(0,0,-15.1); mesh(dg, M.black, spin);
+  if (opts.plug){ ring(spin, 5.5, 1.7, 7.7, M.yellow, 'z', 0,0, 5.15, 24); }   // solid hub centre (drilled Ø3.2) on the outer face
+  if (opts.retainer){ cyl(spin, 2.1, 1.4, M.screw, 'z', 0,0,2.2, 16); washer(spin,0,0,1.25,'z',3.2); }
+  return {orient, spin};
+}
+const wheelSpin = {};
+for (const s of [1,-1]){
+  const side = s>0 ? 'R' : 'L', sideVN = s>0 ? 'Right' : 'Left';
+  const pv = new THREE.Group(); pv.position.set(150, 0, s*KP_Z); scene.add(pv); pivots[side] = pv;
+  // upper kingpin screw (does not rotate)
+  {
+    const g = part('kingpin'+side, {cat:'steer', name:`${sideVN} kingpin (M3×8 screw + M3×8 set screw, 2 × MR63ZZ)`, explode:[0,40,s*16],
+      spec:'The kingpin is two coaxial steel halves fixed to the yoke: an M3×8 screw driven from above into the upper-ear insert and an M3×8 set screw (DIN 913) driven from below into the lower-ear insert. It must be split because the kingpin sits close to the wheel (z = ±47.5 mm), right where the wheel-axle bearing bore passes, so a single through-screw is impossible.',
+      mount:'Both screws are tightened into their inserts with threadlocker. The top screw reaches down to 41.5 mm, the lower set screw spans 17 → 25 mm (flush with the ear underside). Each shank passes through the inner race of an MR63ZZ pressed into the knuckle; the inner race does not move relative to the screw, so threads never rub on plastic. 0.5 mm PTFE washer in each gap.',
+      link:'Pivot axis of the knuckle; vertical axis through (150; ±47.5) mm.', mass:1});
+    screw(g, 150, 49.5, s*KP_Z, [0,-1,0], 8);
+    cyl(g, 1.5, 8, M.screw, 'y', 150, 21, s*KP_Z, 12);            // v2: M3x8 set screw, 17 → 25
+    cyl(g, .75, .1, M.black, 'y', 150, 16.95, s*KP_Z, 6);         // hex socket
+  }
+  // knuckle
+  {
+    const g = part('knuckle'+side, {cat:'steer', name:`${sideVN} knuckle + steering arm`, explode:[0,22,s*20], label: s>0?[0,54,s*4]:null,
+      spec:'PETG. Body 14 × 23.2 × 10 mm (height 21.3 → 44.5 mm; v2 trimmed 0.3 mm off the bottom for axial clearance; the front-top corner is lowered to 42.55 mm so the tie rod passes at full lock). Ø10 cross bore, 9 mm long, with a Ø8.5 × 1 mm centre ridge locating 2 × 623ZZ bearings. Kingpin v2: each end has a Ø6.0 press pocket for an MR63ZZ, 2.8 mm deep (bearing recessed 0.3 mm), with a Ø5.0 relief behind it so the shoulder only touches the outer race; a Ø9 boss on top (42.55 → 44.5 mm) keeps a 1.5 mm wall next to the step. Steering arm 14 mm long, at 39.05–42.55 mm height, angled 24° outward (v3). The angle was chosen by simulating the shared-pin linkage at the servo: ~71% Ackermann, while the textbook rule atan(47.5/150) ≈ 17.6° only reaches ~55%.',
+
+      mount:'Sits between the upper and lower ears of the yoke (see Kingpin) and turns on 2 MR63ZZ bearings. The print file lays the knuckle on its inner face: the Ø10 bore is vertical and comes out round; the two Ø6 pockets are horizontal, so if their tops sag, ream lightly with a 6 mm drill before pressing in the MR63ZZ. Press the 623ZZ bearings in from both ends of the Ø10 bore.',
+      link:'The arm tip carries a vertical M3 pin: button-head screw from above (low head; v3 clears the wheel by 2.7 mm right, 3.6 mm left in the CAD), nylon lock nut under the arm. This is the tie-rod joint.', mass:3}, pv);
+    const prof = new THREE.Shape(); prof.moveTo(-4.5,21.3); prof.lineTo(4.5,21.3); prof.quadraticCurveTo(7,21.3,7,23.5); prof.lineTo(7,ARM_Y1);
+    prof.lineTo(3.6,ARM_Y1); prof.lineTo(3.6,44.5); prof.lineTo(-4.5,44.5); prof.quadraticCurveTo(-7,44.5,-7,42); prof.lineTo(-7,23.5); prof.quadraticCurveTo(-7,21.3,-4.5,21.3);
+    prof.holes.push(circlePath(0,32.5,5));
+    extrudeXY(g, prof, s>0 ? -5.5 : -4.5, 10, M.petgC);
+    ring(g, 5, 4.25, 1, M.petgC, 'z', 0, 32.5, 0, 28);
+    cyl(g, 4.5, 1.95, M.petgC, 'y', 0, 43.525, 0, 28);            // v2: top boss Ø9 around the upper MR63ZZ seat
+    cyl(g, 3, .1, M.dark, 'y', 0, 44.53, 0, 24); cyl(g, 3, .1, M.dark, 'y', 0, 21.27, 0, 24);   // Ø6 MR63ZZ seats
+    const arm = box(g, -ARM_L/2, ARM_L/2, ARM_Y0, ARM_Y1, -2.5, 2.5, M.petgC, .8);
+    arm.position.set(ARM_X/2, (ARM_Y0+ARM_Y1)/2, s*ARM_Z/2); arm.rotation.y = -s*ARM_A;
+    cyl(g, 3, ARM_Y1-ARM_Y0, M.petgC, 'y', ARM_X, (ARM_Y0+ARM_Y1)/2, s*ARM_Z, 24);
+    const BH = {headR:2.85, headH:1.65};
+    if (s>0){ ring(g, 3, 1.6, 2.5, M.petgC, 'y', ARM_X, ARM_Y1+1.25, s*ARM_Z, 20); screw(g, ARM_X, ARM_Y1+5, s*ARM_Z, [0,-1,0], 12, BH); }
+    else { screw(g, ARM_X, ARM_Y1+2.5, s*ARM_Z, [0,-1,0], 10, BH); }
+    nut(g, ARM_X, ARM_Y0-1.2, s*ARM_Z, 'y');
+    anchor('knuckle'+side, 'armEnd', ARM_X, rodY(s), s*ARM_Z);
+  }
+  // kingpin bearings MR63ZZ (v2)
+  {
+    const g = part('kpBearing'+side, {cat:'steer', name:`2 × MR63ZZ kingpin bearings (${sideVN.toLowerCase()})`, explode:[0,34,s*20],
+      spec:'MR63ZZ: 3 mm bore, 6 mm OD, 2.5 mm wide, steel shields on both sides. Per NSK: shaft shoulder max Ø3.7, housing shoulder no larger than Ø5.4.',
+      mount:'Pressed into the two Ø6.0 × 2.8 mm pockets at the top and bottom of the knuckle until the outer race hits the Ø5 shoulder; the bearing face ends 0.3 mm below the knuckle face. Print a test pocket first and tune the kp_brg_od parameter (typically 5.95–6.1 mm).',
+      link:'The inner race wraps the M3×8 screw (top) or M3×8 set screw (bottom), fixed to the yoke; the outer race turns with the knuckle. The PTFE washer only touches the knuckle face, never the bearing.', mass:1}, pv);
+    for (const yc of [42.95, 22.85]){
+      ring(g, 3, 2.4, 2.5, M.steel, 'y', 0, yc, 0, 24); ring(g, 2.4, 1.9, 2.3, M.dark, 'y', 0, yc, 0, 20); ring(g, 1.9, 1.5, 2.5, M.steel, 'y', 0, yc, 0, 16);
+    }
+    for (const yf of [44.6, 21.2]){
+      ring(g, 3, 2.4, .1, M.steel, 'y', 0, yf, 0, 24); ring(g, 1.9, 1.5, .1, M.steel, 'y', 0, yf, 0, 16);
+    }
+  }
+  // bearings
+  {
+    const g = part('bearing'+side, {cat:'steer', name:`2 × 623ZZ bearings (${sideVN.toLowerCase()})`, explode:[0,22,s*42],
+      spec:'623ZZ: 3 mm bore, 10 mm OD, 4 mm wide, steel shields on both sides; the inner race only reaches ~Ø4.8. The two bearings are spaced 1 mm apart by the knuckle centre ridge (outer races) and a Ø3.2 × Ø4.8 × 1 mm spacer (inner races).',
+      mount:'Pressed into the Ø10 knuckle bore from both ends until they hit the centre ridge. Print a test bore first (usually −0.05…+0.1 mm adjustment depending on the printer).',
+      link:'Only the inner races are clamped: on the inside by a thin Ø3 × Ø5 shim under the axle screw head, on the outside by the Ø4.8 step of the spacer. Nothing presses on the shields or outer races.', mass:2}, pv);
+    for (const zc of [-2.5, 2.5]){
+      const z = s*zc;
+      ring(g, 5, 4.25, 4, M.steel, 'z', 0, 32.5, z); ring(g, 4.25, 2.4, 3.6, M.dark, 'z', 0, 32.5, z); ring(g, 2.4, 1.5, 4, M.steel, 'z', 0, 32.5, z);
+    }
+    ring(g, 2.4, 1.6, 1, M.steel, 'z', 0, 32.5, 0, 16);
+  }
+  // axle screw
+  {
+    const g = part('axleScrew'+side, {cat:'steer', name:`M3×45 axle screw + lock nut (${sideVN.toLowerCase()})`, explode:[0,30,-s*8],
+      spec:'A single M3×45 through-screw is the rotating axle: head on the inner side of the knuckle, then a thin Ø3 × Ø5 × 0.5 shim, 2 bearings, centre spacer, D-adapter, wheel hub (drilled Ø3.2 through the solid hub centre), then an M3 washer + nylon lock nut inside the pocket on the outer face of the hub. The thread end sticks out ~3.5 mm past the nut.',
+      mount:'Tighten the lock nut until both inner races, the spacer and the hub are clamped into one unit; the outer races still turn smoothly. The screw head clears the yoke upright by ≥ 2.5 mm at every steering angle.',
+      link:'Screw + inner races + spacer + wheel rotate as one unit. The steel core runs the full length of the hub, so the printed D-tip no longer carries bending loads.', mass:3}, pv);
+    screw(g, 0, 32.5, s*-5, [0,0,s], 45); ring(g, 2.5, 1.6, .5, M.steel, 'z', 0, 32.5, s*-4.75, 16);
+    washer(g, 0, 32.5, s*(WHEEL_OFF+9.25), 'z'); nut(g, 0, 32.5, s*(WHEEL_OFF+11.5), 'z', 4);
+  }
+  // D adapter
+  {
+    const g = part('dshaft'+side, {cat:'steer', name:`Printed spacer + D-adapter (${sideVN.toLowerCase()})`, explode:[0,22,s*72],
+      spec:'PETG, Ø3.2 bore through the centre. A Ø4.8 × 0.6 step bears only on the 623ZZ inner race; Ø10 spacer 2 mm long (v3, was 7.9 mm) for the wheel hub to rest on; a 5.2 × 3.6 mm double-D tip, 8 mm long, plugs into the wheel hub from the raised-hub side. No nut or insert inside.',
+      mount:'Printed upright (axis along printer Z) so the Ø3.2 bore is round. Almost no torque passes through it (front wheels roll freely); the D-tip only centres the wheel, the lock-nut clamp keeps it turning with the axle.',
+      link:'Sits between the outer bearing and the wheel hub. The short spacer keeps the wheel close to the knuckle (wheel centre ~22 mm from the kingpin), so the front track nearly matches the rear track.', mass:1}, pv);
+    cyl(g, 2.4, .6, M.petgC, 'z', 0, 32.5, s*4.8, 20);
+    cyl(g, 5, D_SPACER, M.petgC, 'z', 0, 32.5, s*(5.1 + D_SPACER/2), 24);
+    const dm = mesh(new THREE.ExtrudeGeometry(ddShape(2.6, 1.8), {depth:8, bevelEnabled:false, curveSegments:16}), M.petgC, g, 0, 32.5, s>0 ? 5.1 + D_SPACER : -(5.1 + D_SPACER));
+    if (s<0) dm.rotation.y = Math.PI;
+  }
+  // front wheel
+  {
+    const g = part('wheelF'+side, {cat:'steer', name:`${sideVN} front wheel (Ø65)`, explode:[0,22,s*108], label: s>0?[0,70,s*WHEEL_OFF]:null,
+      spec:'Yellow Ø65 mm plastic wheel (from the TT motor kit), ~26 mm wide tyre, 5.4 × 3.7 mm double-D hub bore. The front wheels spin freely on 2 bearings each.',
+      mount:'Mounted the same way round as the rear wheels (v3): raised hub facing inward, hub resting on the Ø10 spacer, D-tip in the D-bore. Drill a Ø3.2 hole through the hub centre for the axle screw first; washer and lock nut sit in the outer pocket.',
+      link:'Plugs onto the D-tip of the spacer; wheel centre ~22 mm outboard of the kingpin (~23.6 mm in the CAD). Tie rods clear the wheel by ≥ 3.1 mm at every steering angle.', mass:22}, pv);
+    g.position.set(0, 32.5, s*WHEEL_OFF);
+    wheelSpin['F'+side] = {...buildWheel(g, {flip: s<0, plug:true}), flip: s<0};
+  }
+}
+
+/* ================= SERVO & LINKAGE ================= */
+// SG90 (hshop / TIANKONGRC): body 22.6 × 11.8 mm, tab underside 18 mm above the base, lid at 22.4, spline top 30, tabs 32 mm long
+const SRV_BOT = PLATE_BOT, SRV_TOP = SRV_BOT + 22.4, SRV_TAB = SRV_BOT + 18, SRV_SPL = SRV_BOT + 30;
+{
+  const g = part('servoMount', {cat:'frame', name:'Servo mount (rear post + front bridge)', explode:[0,8,0],
+    spec:'One PETG piece: a 4.1 × 10 mm rear post and a front bridge (2 legs + beam) reaching up to the servo tab underside (36 mm), joined by two 2.5 mm rails along the sides of the servo hole. Both sit fully on solid floor, never over the hole. The front bridge has a 5.6 × 11 mm slot in the middle for the servo cable.',
+    mount:'Fastened with 2 M3×6 screws at the rear legs (x = 159.5 mm) into captive nuts under the floor. The servo drops in from above until its tabs rest on the posts; the 2 M2 self-tapping screws supplied with the servo fix the tabs.',
+    link:'Holds the servo so its base is exactly flush with the floor underside (18 mm): no part of the servo hangs below the chassis.', mass:3});
+  const T = PLATE_TOP;
+  box(g, 161.4,165.5, T,SRV_TAB, -5,5, M.petgB, .6);
+  box(g, 157.5,161.4, T,T+2.5, -8.8,8.8, M.petgB);
+  box(g, 157.5,193.4, T,T+2.5, 6.6,8.8, M.petgB); box(g, 157.5,193.4, T,T+2.5, -8.8,-6.6, M.petgB);
+  box(g, 189.3,193.4, T,32.5, 2.8,6.6, M.petgB); box(g, 189.3,193.4, T,32.5, -6.6,-2.8, M.petgB);
+  box(g, 189.3,193.4, 32.5,SRV_TAB, -6.6,6.6, M.petgB, .5);
+  screw(g, 159.5, T+2.5, 5.5, [0,-1,0], 6); screw(g, 159.5, T+2.5, -5.5, [0,-1,0], 6);
+}
+{
+  const g = part('servo', {cat:'steer', name:'SG90 180° servo', explode:[0,38,0], label:[178,30,0],
+    spec:'TIANKONGRC SG90: 1.2–1.4 kg·cm at 4.8 V, plastic gears. Body 22.6 × 11.8 × 22.4 mm, tabs 32 mm long, tab underside 18 mm above the base, spline top 30 mm above the base. Output shaft ~5.9 mm from the rear end of the body.',
+    mount:'Centred in the nose, output shaft up. Servo base level with the floor underside (y = 18 mm), body through the 23.6 × 12.8 mm hole, both tabs on the servo mount, fixed with the 2 supplied M2 self-tapping screws.',
+    link:'3-wire cable (brown = GND, red = +5 V, orange = signal) leaves the front of the body, passes through the bridge slot, loops left and plugs vertically into the 5 V board header. PWM signal from GPIO18.', mass:9});
+  box(g, 166.1,188.7, SRV_BOT,SRV_TOP, -5.9,5.9, M.servo, .8);
+  box(g, 161.4,193.4, SRV_TAB,SRV_TAB+2.5, -6,6, M.servo);
+  cyl(g, 5.9, 4.4, M.servo, 'y', SH_X, SRV_TOP+2.2, 0, 32); cyl(g, 3, 1.6, M.servo, 'y', 178, SRV_TOP+.8, 0, 20);
+  cyl(g, 2.4, 3.2, M.white, 'y', SH_X, SRV_SPL-1.6, 0, 18);
+  box(g, 188.7,190.2, 21.6,23.4, -1.6,1.6, M.black);
+  screw(g, 163.4, SRV_TAB+2.5, 0, [0,-1,0], 8, {headR:2, headH:1.5, r:1}); screw(g, 191.4, SRV_TAB+2.5, 0, [0,-1,0], 8, {headR:2, headH:1.5, r:1});
+  const st = document.createElement('canvas'); st.width = 410; st.height = 230; const c = st.getContext('2d');
+  c.fillStyle = '#eaf0ff'; c.fillRect(0,0,410,230); c.fillStyle = '#1b2f6b'; c.font = '700 64px "IBM Plex Sans Condensed", sans-serif'; c.fillText('SG90', 26, 96);
+  c.font = '500 34px "IBM Plex Mono", monospace'; c.fillText('9g micro servo', 26, 150); c.fillText('4.8–6V  180°', 26, 196);
+  const tex = new THREE.CanvasTexture(st); tex.encoding = THREE.sRGBEncoding;
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.MeshStandardMaterial({map:tex, roughness:.6})); lab.position.set(177.4, 29, 5.93); g.add(lab);
+  const lab2 = lab.clone(); lab2.rotation.y = Math.PI; lab2.position.z = -5.93; g.add(lab2);
+}
+const hornRot = new THREE.Group();
+const HORN_TOP = SRV_SPL + .6, SAVER_Y0 = 47.55, SAVER_Y1 = SAVER_Y0 + 3;   // white horn up to 48.6; PLA 47.55 → 50.55
+{
+  const g = part('servoSaver', {cat:'steer', name:'Shortened servo horn + PLA servo saver', explode:[0,64,0], label:[160,56,0],
+    spec:'The stock white single-arm SG90 horn is CUT down to ~5 mm from the shaft centre (only the hub and a short stub remain to transmit torque). A 3 mm PLA arm (height 47.55–50.55 mm) has a 1 mm pocket underneath that fits snugly over the hub and stub; a 2.4 × 4.8 mm window forms two slender beams from r = 5.6 to r = 8 mm, and the Ø3 pin hole at r = 10 mm lies entirely in the PLA.',
+    mount:'Place the PLA arm over the white horn and fasten both with the central M2 screw. An M3×12 pin goes in FROM BELOW (button head underneath, bottom at 40.9 mm, 0.5 mm above the servo lid so it never touches), through the left rod eye, the right rod eye, the PLA arm, with a nylon lock nut on top.',
+    link:'PLA is stiffer than TPU, so steering has less slop; the two slender beams act as a mechanical fuse (they break first in a hard crash to protect the plastic servo gears, so print 1–2 spares). Both rod eyes share one pin on purpose: splitting it into two holes ±3.5 mm apart makes the outer wheel steer more than the inner one (anti-Ackermann).', mass:2});
+  hornRot.position.set(SH_X, 0, 0); g.add(hornRot);
+  cyl(hornRot, 3.6, 3.7, M.white, 'y', 0, HORN_TOP-1.85, 0, 20);
+  box(hornRot, -5,0, HORN_TOP-1.5,HORN_TOP, -2.9,2.9, M.white);
+  const ts = new THREE.Shape(); ts.moveTo(4.5,-4.5); ts.lineTo(4.5,4.5); ts.lineTo(-7,5); ts.quadraticCurveTo(-13.6,7,-13.6,0); ts.quadraticCurveTo(-13.6,-7,-7,-5); ts.lineTo(4.5,-4.5);
+  const win = new THREE.Path(); win.moveTo(-5.6,-2.4); win.lineTo(-8,-2.4); win.lineTo(-8,2.4); win.lineTo(-5.6,2.4); win.lineTo(-5.6,-2.4); ts.holes.push(win);
+  ts.holes.push(circlePath(HORN_X, 0, 1.5));
+  const tm = extrudeXZ(hornRot, ts, SAVER_Y1, 3, M.pla); tm.position.y = SAVER_Y1;
+  cyl(hornRot, 1.2, .8, M.screw, 'y', 0, SAVER_Y1+.4, 0, 12);
+  screw(hornRot, HORN_X, SAVER_Y0-5, 0, [0,1,0], 12, {headR:2.85, headH:1.65}); nut(hornRot, HORN_X, SAVER_Y1+2, 0, 'y', 4);
+}
+{ const a = new THREE.Object3D(); a.position.set(HORN_X, rodY(1), 0); hornRot.add(a); P.servoSaver.anchors.tipR = a;
+  const b = new THREE.Object3D(); b.position.set(HORN_X, rodY(-1), 0); hornRot.add(b); P.servoSaver.anchors.tipL = b; }
+const rods = {};
+for (const s of [1,-1]){
+  const side = s>0?'R':'L';
+  const g = part('tierod'+side, {cat:'steer', name:`${s>0?'Right':'Left'} tie rod`, label: s>0?[0,0,0]:null,
+    spec:'PETG, flat 4 × 2.5 mm section (same thickness as the eyes so the two rods stack without interference; buckling load ~46 N, ~3.5× the servo force), two Ø6 eyes 2.5 mm thick, 53.2 mm centre to centre (v3), ahead of the front axle. Left rod at 43.8 mm height, right rod at 46.3 mm (the eyes stack at the servo arm); the right steering arm gets a 2.5 mm spacer to keep its rod level.',
+    mount:'Eye holes are printed at Ø2.9 and reamed with a 3.0 drill for a snug fit on the M3 pin, then greased to reduce play. The inner eye pivots on the shared pin at the PLA arm, the outer eye on the M3 pin at the knuckle arm tip. Upgrade for zero slop: Ø1.5 steel wire bent into a Z.',
+    link:'Turns servo rotation into knuckle steering angle. The left rod passes ~8 mm above the 1000 µF capacitor (lying flat, top at 34 mm).', mass:1});
+  const rod = mesh(new THREE.BoxGeometry(4, 1, 2.5), M.petgC, g);
+  const e1 = ring(g, 3, 1.6, 2.5, M.petgC, 'y', 0,0,0, 20), e2 = ring(g, 3, 1.6, 2.5, M.petgC, 'y', 0,0,0, 20);
+  rods[side] = {g, rod, e1, e2};
+}
+{
+  const g = part('bumper', {cat:'frame', name:'Bumper PLA', explode:[46,0,0], label:[211,34,0],
+    spec:'PLA arc, 16 mm tall (y 16–32 mm), 4–6 mm thick; a ~12 mm gap between bumper and nose acts as a crumple zone (in a hard crash the PLA bumper takes the load or breaks first to protect the nose and servo, and is easy to reprint). Its lower edge (16 mm) is lower than anything else at the front.',
+    mount:'Two 2.5 mm tabs bolt straight onto the top of the nose with 2 M3×6 screws into captive nuts (PLA is stiff enough that no washers are needed).',
+    link:'Not electrical.', mass:6});
+  const s = new THREE.Shape();
+  s.moveTo(199,-25.5); s.quadraticCurveTo(214,-21,215,0); s.quadraticCurveTo(214,21,199,25.5); s.lineTo(199,21); s.quadraticCurveTo(209,17,210,0); s.quadraticCurveTo(209,-17,199,-21); s.lineTo(199,-25.5);
+  extrudeXZ(g, s, 32, 16, M.pla, 32);
+  for (const sz of [1,-1]){
+    box(g, 186,206, PLATE_TOP,PLATE_TOP+2.5, sz>0?9:-17, sz>0?17:-9, M.pla, .8);
+    screw(g, 190, PLATE_TOP+2.5, sz*13, [0,-1,0], 6);
+  }
+}
+
+/* ================= SERVO 5V BOARD ================= */
+{
+  const g = part('servoBoard', {cat:'power', name:'5 V distribution board for the servo', explode:[0,32,0], label:[163,40,-24],
+    spec:'20 × 16 mm perfboard on a 1 mm printed carrier: straight 3-pin male header for the servo plug (vertical), 1000 µF 16 V electrolytic (Ø10 × 16–20 mm) soldered LYING FLAT next to the header, 3 pads for the 5 V and GND wires (from the Mini 560) and the GPIO18 signal wire.',
+    mount:'Fastened to the nose with 1 M3×6 screw into a captive nut, left of the servo. With the capacitor lying flat its top is only 34 mm high, ~8 mm below the left tie rod at every steering angle.',
+    link:'The capacitor sits here so that sudden servo moves draw their peak current from it instead of pulling down the 5 V rail of the ESP32.', mass:6});
+  const PB = PLATE_TOP + 1, PT = PB + 1.6;
+  box(g, 156.5,176.5, PLATE_TOP,PB, -27.8,-12, M.petgB);
+  box(g, 156.5,176.5, PB,PT, -27.8,-12, M.perf);
+  silk(g, 156.5, -27.8, 20, 15.8, PT+.02, perfDraw(20,15.8));
+  const cy = PT + 5;
+  cyl(g, 5, 16, M.capBlue, 'x', 170.2, cy, -23, 28);
+  const strip = cyl(g, 5.02, 15.6, M.white, 'x', 170.2, cy, -23, 28); strip.geometry = new THREE.CylinderGeometry(5.03,5.03,15.6,10,1,true, Math.PI*.15, Math.PI*.35);
+  cyl(g, 4.6, .4, M.steel, 'x', 178.4, cy, -23, 24);
+  // straight 3-pin header + vertical servo plug
+  box(g, 169.2,176.8, PT,PT+2.5, -17.3,-14.7, M.header);
+  for (const x of [170.46,173,175.54]) box(g, x-.3,x+.3, PT+2.5,PT+8, -16.3,-15.7, M.gold);
+  box(g, 169.2,176.8, PT+2.5,PT+16.5, -17.4,-14.6, M.black);
+  for (const z of [-13,-15.8,-18.6]) cyl(g, 1, .3, M.gold, 'y', 158.5, PT+.15, z, 12);
+  screw(g, 159.3, PT, -25, [0,-1,0], 6);
+}
+
+/* ================= MINI 560 ================= */
+const MB = PLATE_TOP + 1, MT = MB + 1.2;       // Mini 560 PCB bottom / top (on 1 mm tape)
+{
+  const g = part('mini560', {cat:'power', name:'Mini 560 buck converter (5 V version)', explode:[0,30,0], label:[127,32,0],
+    spec:'Synchronous buck, 7–20 V in, 5 V out, up to ~5 A, 29 × 18 mm. The 12 V version looks almost identical: measure 5 V at the output with a multimeter before connecting any load. EN pin left open (enabled by default).',
+    mount:'Stuck directly onto the plate (x = 112–141 mm, mid-car) with ~1 mm double-sided tape, no printed tray. Tape only the component-free area of the underside; keep the inductor uncovered for cooling.',
+    link:'IN+ ← VSW; IN− ← common GND. OUT+ → servo (via the 5 V board) and → 1N5819 diode → ESP32 5V pin; OUT− → servo GND and ESP32 GND.', mass:3});
+  box(g, 114,139, PLATE_TOP,MB, -7,7, TAPE_M);
+  box(g, 112,141, MB,MT, -9,9, M.pcbBlue);
+  box(g, 122.5,130, MT,MT+4, -3.75,3.75, M.chip, .7);
+  box(g, 117,120, MT,MT+1, 1.5,4.5, M.chip); box(g, 133,136.2, MT,MT+1.6, -6,-4.4, M.ceramic); box(g, 133,136.2, MT,MT+1.6, 4.4,6, M.ceramic);
+  box(g, 115.5,118.7, MT,MT+1.6, -7,-5.4, M.ceramic);
+  silk(g, 112, -9, 29, 18, MT+.02, ctx => {
+    for (const [x,z,l] of [[1.2,4,'IN+'],[1.2,9,'GND'],[1.2,14,'EN'],[28,5,'OUT+'],[28,13,'GND']]){
+      ctx.fillStyle='#d9b45a'; ctx.beginPath(); ctx.arc(x,z,1,0,7); ctx.fill();
+      txt(ctx, l, x<10? x+2.1 : x-2.1, z, 1.25, '#f0f4ff', x<10?'left':'right');
+    }
+    txt(ctx, 'MINI560 5V', 14.5, 16.2, 1.4, '#f0f4ff');
+  });
+}
+{
+  const g = part('diode5v', {cat:'power', name:'Diode Schottky 1N5819 (5 V → ESP32)', explode:[0,26,0],
+    spec:'1 A through-hole Schottky diode (1N5819, or 1N5822 3 A), ~0.3–0.4 V drop at 0.25 A, so the ESP32 5V pin sees ~4.6 V, still plenty for the AMS1117-3.3 regulator.',
+    mount:'Soldered in series between the Mini 560 OUT+ wire and the wire to the ESP32 5V pin (silver band = cathode, towards the ESP32), covered with heat-shrink and cable-tied to the wire.',
+    link:'When USB is plugged in for flashing, 5 V from the USB port can no longer flow back into the servo, the 1000 µF capacitor and the Mini 560 output (and through its body diode onto VSW). The servo still takes power directly from the Mini 560, so it sees no extra drop.', mass:1});
+  cyl(g, 1.35, 5.2, M.black, 'x', 121, 28.6, -6.9, 16);
+  cyl(g, 1.38, .8, M.steel, 'x', 119, 28.6, -6.9, 16);
+}
+
+/* ================= ESP32 NodeMCU-32S ================= */
+const ESP_IN  = ['3V3','EN','SVP','SVN','34','35','32','33','25','26','27','14','12','GND','13','SD2','SD3','CMD','5V'];
+const ESP_OUT = ['GND','23','22','TX','RX','21','GND','19','18','5','17','16','4','0','2','15','SD1','SD0','CLK'];
+const ESP_X0 = 59.5, ESP_X1 = ESP_X0 + 48.26, ESP_ZC = -26;
+const pinX = i => ESP_X0 + 1.27 + i*2.54, ESP_ZI = ESP_ZC + 11.43, ESP_ZO = ESP_ZC - 11.43, ESP_BOT = 49;
+{
+  const g = part('esp32Tray', {cat:'frame', name:'ESP32 tray (raised)', explode:[0,20,0],
+    spec:'PETG frame that lifts the board to a 49 mm underside so female Dupont plugs can go onto the ESP32 pins from below, with 11 mm left under the plugs to bend the wires. 2.5 mm base frame, a centre support rib (between the two pin rows), 2 rear clip posts and 2 front clip posts with retaining lips; the USB port stays open between the front posts.',
+    mount:'The base frame is fastened with 4 M3×6 screws into captive nuts. The ESP32 snaps in between the clip posts, no screws needed.',
+    link:'Both sides are fully open so wires can reach the pin rows.', mass:6});
+  const T = PLATE_TOP, B = T+2.5;
+  box(g, 57.5,109.5, T,B, -40.5,-38.5, M.petgB); box(g, 57.5,109.5, T,B, -13.5,-11.5, M.petgB);
+  box(g, 57.5,59.5, T,B, -40.5,-11.5, M.petgB); box(g, 107.5,109.5, T,B, -40.5,-11.5, M.petgB);
+  for (const [x0,z0] of [[57.5,-40.5],[57.5,-17.5],[103.5,-40.5],[103.5,-17.5]]) box(g, x0,x0+6, T,B, z0,z0+6, M.petgB);
+  box(g, 63,104, B,ESP_BOT, -28,-24, M.petgB, .6);
+  for (const [z0,z1] of [[-33,-30],[-22,-19]]){ box(g, 57.5,59.5, B,ESP_BOT+3.8, z0,z1, M.petgB, .5); box(g, 57.5,61, ESP_BOT+2.4,ESP_BOT+3.8, z0,z1, M.petgB); }
+  for (const [z0,z1] of [[-34,-31],[-21,-18]]){ box(g, 108,109.5, B,ESP_BOT+3, z0,z1, M.petgB, .5); box(g, 106.5,109.5, ESP_BOT+1.6,ESP_BOT+3, z0,z1, M.petgB); }
+  for (const [x,z] of [[60.5,-37.5],[60.5,-14.5],[106.5,-37.5],[106.5,-14.5]]) screw(g, x, B, z, [0,-1,0], 6);
+}
+{
+  const g = part('esp32', {cat:'elec', name:'ESP32 NodeMCU-32S (38-pin)', explode:[0,52,0], label:[84,58,-26],
+    spec:'Ai-Thinker NodeMCU-32S (ESP-32S module), 2 rows × 19 pins at 2.54 mm pitch, rows 22.86 mm apart, 48.26 × 25.4 mm board, micro-USB. Runs Access Point + web server + WebSocket. Powered on the 5V pin from the Mini 560 through a 1N5819 diode.',
+    mount:'Sits on the raised tray on the left side of the car, USB port facing forward. Pins point down and take female Dupont plugs from below. The PCB antenna is at the rear, ~13 mm from the battery: test WiFi range early.',
+    link:'GPIO18 → servo · GPIO25/26/27 → ENA/IN1/IN2 · GPIO13/32/33 → ENB/IN3/IN4 · GPIO34 ← battery voltage divider · 5V/GND ← Mini 560.', mass:9});
+  const Z0 = ESP_ZC-12.7, Z1 = ESP_ZC+12.7;
+  box(g, ESP_X0,ESP_X1, ESP_BOT,ESP_BOT+1.6, Z0,Z1, M.pcbBlack);
+  const top = ESP_BOT+1.6;
+  box(g, ESP_X0,ESP_X0+25.5, top,top+.8, ESP_ZC-9,ESP_ZC+9, M.pcbBlack);
+  box(g, ESP_X0+7,ESP_X0+24.5, top+.8,top+3.2, ESP_ZC-8,ESP_ZC+8, M.shield, .3);
+  box(g, 94,98.5, top,top+1, ESP_ZC-2.5,ESP_ZC+2.5, M.chip); box(g, 96,102.5, top,top+1.6, ESP_ZC-9.5,ESP_ZC-6, M.chip);
+  box(g, ESP_X1-3.5,ESP_X1+.6, top,top+2.8, ESP_ZC-3.75,ESP_ZC+3.75, M.shield, .4);
+  for (const z of [ESP_ZC-8.5, ESP_ZC+8.5]){ box(g, 101,105, top,top+1.3, z-1.8, z+1.8, M.steel); cyl(g, 1, 1, M.black, 'y', 103, top+1.8, z, 14); }
+  box(g, 90,91.5, top,top+.6, ESP_ZC-10.5,ESP_ZC-9.5, M.led); box(g, 90,91.5, top,top+.6, ESP_ZC+9.5,ESP_ZC+10.5, M.ledB);
+  silk(g, ESP_X0, Z0, 48.26, 25.4, top+.01, ctx => {
+    for (let i=0;i<19;i++){
+      const cx = pinX(i)-ESP_X0;
+      for (const [cy, nm, dir] of [[ESP_ZI-Z0, ESP_IN[i], -1],[ESP_ZO-Z0, ESP_OUT[i], 1]]){
+        ctx.fillStyle='#d9b45a'; ctx.beginPath(); ctx.arc(cx,cy,.85,0,7); ctx.fill();
+        txt(ctx, nm, cx, cy + dir*1.6, 1.0, '#e9eef2', dir<0?'left':'right', -Math.PI/2);
+      }
+    }
+    ctx.strokeStyle='#d9b45a'; ctx.lineWidth=.45; ctx.beginPath(); let x=1.2, z=6; ctx.moveTo(x,z);
+    for (let k=0;k<5;k++){ z = (k%2? 6 : 19); ctx.lineTo(x,z); x+=1.1; ctx.lineTo(x,z); } ctx.stroke();
+    txt(ctx, 'NodeMCU-32S', 36, 8.2, 1.4, '#e9eef2'); txt(ctx, 'EN', 43.5, 2.6, 1.0, '#e9eef2'); txt(ctx, 'BOOT', 43.5, 23, 1.0, '#e9eef2');
+  });
+  for (const z of [ESP_ZI, ESP_ZO]) box(g, pinX(0)-1.27, pinX(18)+1.27, ESP_BOT-2.5, ESP_BOT, z-1.25, z+1.25, M.header);
+  const pinG = new THREE.BoxGeometry(.64, 6, .64), tipG = new THREE.BoxGeometry(.64, 1, .64);
+  for (let i=0;i<19;i++) for (const z of [ESP_ZI, ESP_ZO]){ mesh(pinG, M.gold, g, pinX(i), ESP_BOT-5.5, z); mesh(tipG, M.gold, g, pinX(i), top+.5, z); }
+  const used = [[4,ESP_ZI],[6,ESP_ZI],[7,ESP_ZI],[8,ESP_ZI],[9,ESP_ZI],[10,ESP_ZI],[13,ESP_ZI],[14,ESP_ZI],[18,ESP_ZI],[8,ESP_ZO]];
+  used.forEach(([i,z]) => box(g, pinX(i)-1.24, pinX(i)+1.24, ESP_BOT-16.5, ESP_BOT-2.5, z-1.24, z+1.24, M.black));
+}
+
+/* ================= L298N ================= */
+const LDX = 5, LDY = -3;                     // L298N moved 5 mm forward; PCB bottom at 23.5 mm = floor + 2 mm foam tape
+const L_HX = k => 84.6 + LDX + k*2.54;
+{
+  const g = part('l298n', {cat:'elec', name:'Driver motor L298N', explode:[0,46,0], label:[85,60,26],
+    spec:'L298 module: dual H-bridge, 43 × 43 × 27 mm, 2 A per channel, logic high from 2.3 V. ~2–3 V drop, so the motors get ~5–6 V from a 7.4–8.4 V pack. Keep the 5 V jumper so the module powers its own logic from its 7805; remove the ENA/ENB jumpers for PWM speed control.',
+    mount:'Stuck straight onto the plate with four ~2 mm double-sided foam pads at the corners (no printed base). Solder joints on the underside stick out ~1.4 mm, so the foam must be ≥ 2 mm thick. Heatsink faces the right edge, left open. Moved 5 mm forward from the earlier layout so the OUT1/OUT2 terminals are ~9 mm from the right motor tail.',
+    link:'+12V ← VSW · GND ← common GND · the +5V terminal is NOT connected to the Mini 560 5 V rail · OUT1/OUT2 → right motor · OUT3/OUT4 → left motor · ENA IN1 IN2 IN3 IN4 ENB ← ESP32.', mass:28});
+  const q = new THREE.Group(); q.position.set(LDX, LDY, 0); g.add(q);
+  const by = 26.5, top = by+1.6;
+  box(q, 59,102, by,top, 5,48, M.pcbRed);
+  for (const [x,z] of [[63.5,9.5],[63.5,43.5],[97.5,9.5],[97.5,43.5]]) box(q, x-4,x+4, PLATE_TOP-LDY,by, z-4,z+4, TAPE_M);
+  box(q, 69,92, top,53, 33,35, M.sink);
+  for (let k=0;k<8;k++) box(q, 69.4+k*3, 70.6+k*3, top,53, 35,48, M.sink);
+  box(q, 70.5,90.5, 30,48, 30.5,33, M.chip);
+  for (let k=0;k<15;k++) box(q, 71.5+k*1.27, 71.9+k*1.27, top,30, 31.6,32, M.steel);
+  screw(q, 80.5, 44, 29, [0,0,1], 20, {headH:2});
+  function term(x0,x1,z0,z1,n,axis){
+    box(q, x0,x1, top,top+10, z0,z1, M.term, .4);
+    for (let k=0;k<n;k++){
+      const t = (k+.5)/n;
+      const x = axis==='z' ? (x0+x1)/2 : x0 + (x1-x0)*t, z = axis==='z' ? z0 + (z1-z0)*t : (z0+z1)/2;
+      cyl(q, 1.6, .6, M.steel, 'y', x, top+10.3, z, 16); box(q, x-1.2,x+1.2, top+10.4,top+10.7, z-.25,z+.25, M.dark);
+    }
+  }
+  term(59,66.5, 33,43, 2, 'z'); term(94.5,102, 33,43, 2, 'z'); term(62,77, 5,12.5, 3, 'x');
+  for (const [x,z] of [[59,35.5],[59,40.5],[102,35.5],[102,40.5]]) box(q, x-.2,x+.2, top+2,top+4.4, z-1.2,z+1.2, M.dark);
+  for (const x of [64.5,69.5,74.5]) box(q, x-1.2,x+1.2, top+2,top+4.4, 4.8,5.2, M.dark);
+  box(q, 84.6-1.27, 84.6+5*2.54+1.27, top,top+2.5, 5.8,8.3, M.header);
+  for (let k=0;k<6;k++){ const hx = 84.6+k*2.54; box(q, hx-.32, hx+.32, top+2.5, top+8.5, 6.73,7.37, M.gold); box(q, hx-1.24, hx+1.24, top+2.5, top+16.5, 5.81,8.29, M.black); }
+  box(q, 79,81.5, top,top+2.5, 10,15, M.header); box(q, 78.9,81.6, top+2.5,top+7.5, 10,15, M.black);
+  cyl(q, 3.15, 11, M.capBlack, 'y', 68, top+5.5, 20, 22); cyl(q, 3.15, 11, M.capBlack, 'y', 75, top+5.5, 20, 22);
+  box(q, 85,91.5, top,top+2.3, 13,19, M.chip); box(q, 89.5,91.5, top,top+.6, 12,20, M.steel);
+  for (let k=0;k<4;k++){ box(q, 62+k*4.5, 65.5+k*4.5, top,top+1.6, 25,27.2, M.chip); box(q, 62+k*4.5, 65.5+k*4.5, top,top+1.6, 28.6,30.8, M.chip); }
+  box(q, 96,97.5, top,top+.8, 22,23.2, M.led);
+  silk(q, 59, 5, 43, 43, top+.01, ctx => {
+    txt(ctx, 'OUT1', 9.6, 30.5, 1.5, '#fff', 'left'); txt(ctx, 'OUT2', 9.6, 35.5, 1.5, '#fff', 'left');
+    txt(ctx, 'OUT3', 33.4, 30.5, 1.5, '#fff', 'right'); txt(ctx, 'OUT4', 33.4, 35.5, 1.5, '#fff', 'right');
+    txt(ctx, '+12V', 5.5, 9.6, 1.3, '#fff'); txt(ctx, 'GND', 10.5, 9.6, 1.3, '#fff'); txt(ctx, '+5V', 15.5, 9.6, 1.3, '#fff');
+    ['ENA','IN1','IN2','IN3','IN4','ENB'].forEach((n,k)=> txt(ctx, n, 84.6+k*2.54-59, 5.4, 1.05, '#fff', 'left', Math.PI/2));
+    txt(ctx, '5V-EN', 21, 4.2, 1.1, '#fff'); txt(ctx, 'L298N', 21.5, 17.5, 2, '#fff');
+  });
+}
+
+/* ================= DIVIDER ================= */
+{
+  const g = part('divider', {cat:'power', name:'Battery voltage divider 100k / 33k', explode:[0,30,0], label:[52,32,-26],
+    spec:'R1 = 100 kΩ (from VSW), R2 = 33 kΩ (to GND), 100 nF ceramic across R2 for filtering. 8.4 V → 2.08 V; 7.0 V → 1.74 V, inside the ADC1 range. ~63 µA drain, zero when the switch is off.',
+    mount:'A 5 × 12 mm piece of perfboard taped onto a small post between the front of the battery holder and the ESP32 tray.',
+    link:'VBAT ← VSW splice · GND ← GND splice · OUT → GPIO34 (ADC1, input-only pin; ADC2 is unusable while WiFi is on).', mass:1});
+  box(g, 51,53, PLATE_TOP,23.5, -25,-23, M.petgB);
+  box(g, 49.5,54.5, 23.5,25.1, -30,-18, M.perf);
+  silk(g, 49.5, -30, 5, 12, 25.12, perfDraw(5,12));
+  for (const [x,c] of [[50.9,'#8a5a2b'],[53.1,'#e08a2b']]){
+    cyl(g, .9, 5.5, M.resistor, 'z', x, 26.1, -24, 14);
+    [-25.5,-24.5,-23.5].forEach((z,i)=>{ ring(g, .93, .85, .45, new THREE.MeshStandardMaterial({color: i===2 && x<52 ? 0xf2cf2a : c}), 'z', x, 26.1, z, 14); });
+  }
+  cyl(g, 1.8, .9, M.ceramic, 'z', 52, 27.4, -20, 18);
+  for (const [x,z] of [[51,-19.5],[51,-28.5],[54,-24]]) cyl(g, .8, .3, M.gold, 'y', x, 25.25, z, 10);
+}
+
+/* ================= MOTORS & CRADLES ================= */
+for (const s of [1,-1]){
+  const side = s>0?'R':'L', sideVN = s>0?'Right':'Left';
+  {
+    const g = part('motorMount'+side, {cat:'frame', name:`${sideVN} motor mount (drop-in tray)`, explode:[0,-10,s*12],
+      spec:'One PETG piece: a 2 mm floor sitting INSIDE the chassis cut-out (underside flush with the plate underside, y = 18 mm), a 4 mm inner wall with 2 hex pockets for nuts and a 2 mm outer wall, both up to 45 mm, with a Ø8 shaft hole and two Ø3.2 holes 17.5 mm apart (per the motor drawing: 20.6 mm from the shaft towards the motor). 2.5 mm rear and front-inner flanges rest on the plate.',
+      mount:'Press 2 M3 nuts into the inner-wall pockets, drop the tray into the cut-out and fasten it with 3 M3×6 screws (2 at the rear flange, 1 at the front) into captive nuts. Put the motor between the walls and insert 2 M3×25 button-head screws from the outer wall (the M3×30 screws that come with the stock motor bracket also work, protruding 5 mm more).',
+      link:'Not electrical. The gearbox bottom is 1.25 mm above the tray floor; no screw sticks out below the chassis.', mass:9});
+    const zIn = s>0 ? 28.7 : -32.7, zOut = s>0 ? 51.5 : -53.5;
+    box(g, CR_X0,CR_X1, PLATE_BOT,PLATE_BOT+2, s>0?28.7:-53.5, s>0?53.5:-28.7, M.petgC);
+    const mk = () => { const sh = roundRect(CR_X0, PLATE_BOT, CR_W1, 45, 2.5); sh.holes.push(circlePath(0,32.5,4), circlePath(20.6,41.25,1.7), circlePath(20.6,23.75,1.7)); return sh; };
+    extrudeXY(g, mk(), zIn, 4, M.petgC); extrudeXY(g, mk(), zOut, 2, M.petgC);
+    box(g, -23,CR_X0, PLATE_TOP,PLATE_TOP+2.5, s>0?26:-48, s>0?48:-26, M.petgC);
+    box(g, CR_W1,CR_X1, PLATE_BOT,PLATE_TOP+2.5, s>0?28.7:-32.7, s>0?32.7:-28.7, M.petgC);
+    box(g, CR_X1,33, PLATE_TOP,PLATE_TOP+2.5, s>0?24:-30.5, s>0?30.5:-24, M.petgC);
+    for (const y of [41.25,23.75]){ screw(g, 20.6, y, s*53.5, [0,0,-s], 25, {headR:2.85, headH:1.65}); nut(g, 20.6, y, s*29.9, 'z'); }
+    for (const [x,z] of [[-18,31],[-19.6,45],[30,27.3]]) screw(g, x, PLATE_TOP+2.5, s*z, [0,-1,0], 6);
+  }
+  {
+    const g = part('motor'+side, {cat:'drive', name:`${sideVN} TT gear motor (Motor ${s>0?'A':'B'})`, explode:[0,24,s*30], label: [40,50,s*MOTOR_Z],
+      spec:'1:48 TT motor, 3–9 V, ~200 rpm at 5–6 V, 0.8 kg·cm at 6 V. Per the drawing: 64.2 mm long (70 mm with the boss), gearbox 18.8 mm thick along the shaft and 22.5 mm tall, shaft 11.2 mm from the gearbox end, two Ø3 holes 17.5 mm apart located 20.6 mm from the shaft, Ø5.4 double-D shaft protruding 9.8 mm on one side and 9.0 mm on the other. Re-measure with calipers before printing.',
+      mount:`Body along the car, shaft sideways to the wheel, clamped between the two mount walls with 2 M3×25 screws. Shaft centre at 32.5 mm = wheel radius, so the gearbox bottom is at 21.25 mm, inside the mount tray. The long shaft end (9.8 mm) faces the wheel${s<0 ? ': the left motor is mounted upside down (rotated 180° about the car axis) relative to the right one' : ''}.`,
+      link:`2 solder tabs at the motor tail → 20 AWG silicone wire to ${s>0?'OUT1/OUT2':'OUT3/OUT4'} on the L298N. A 100 nF ceramic capacitor across the tabs suppresses brush noise.`, mass:29});
+    const mg = new THREE.Group(); mg.position.set(0, 32.5, s*MOTOR_Z); if (s<0) mg.rotation.x = Math.PI; g.add(mg);
+    box(mg, -11.2,26, -11.25,11.25, -9.4,9.4, M.yellow, 2.2);
+    box(mg, -11,25.8, -11.3,11.3, -.3,.3, std(0xd9a01b,.6));
+    box(mg, -16.8,-11.2, .5,6.5, -1.5,1.5, M.yellow);
+    for (const y of [8.75,-8.75]) cyl(mg, 1.6, 18.9, M.black, 'z', 20.6, y, 0, 12);
+    for (const [x,y] of [[-6,6.5],[-6,-6.5],[10,7],[10,-7]]) cyl(mg, 1.2, .4, M.screw, 'z', x, y, 9.5, 10);
+    cyl(mg, 3.6, 1.9, M.white, 'z', 0,0, 10.35, 18); cyl(mg, 2.7, 7.9, M.white, 'z', 0,0, 15.25, 18);
+    cyl(mg, 3.6, 1.1, M.white, 'z', 0,0, -9.95, 18); cyl(mg, 2.7, 7.9, M.white, 'z', 0,0, -14.45, 18);
+    const can = cyl(mg, 10, 23, M.can, 'x', 39.5, 0, 0, 32); can.scale.set(.77,1,1);
+    const cap = cyl(mg, 9.2, 2, M.black, 'x', 52, 0, 0, 28); cap.scale.set(.77,1,1);
+    box(mg, 26,30, -8.5,8.5, -11.25,11.25, M.white);
+    for (const z of [4,-4]) box(mg, 53,53.4, 3.2,7, z-1.2, z+1.2, M.copper);
+    cyl(mg, 2.3, 1.1, M.ceramic, 'x', 54.1, 6.4, 0, 18);
+    box(mg, 53.4,54.1, 5.7,6, -4,4, M.steel);
+  }
+  {
+    const g = part('wheelR'+side, {cat:'drive', name:`${sideVN} rear wheel (Ø65)`, explode:[0,24,s*92],
+      spec:'Yellow Ø65 mm plastic wheel from the TT motor kit, ~26 mm tyre, same as the front. Rear track 138 mm (wheel centres at z = ±69 mm).',
+      mount:'Pressed straight onto the TT shaft, raised hub facing inward, 0.5 mm from the outer mount wall, engaging ~7.3 mm of shaft. Retained by an M2 self-tapping screw through the hub into the Ø1.9 hole in the shaft end; measure the hub depth and pick a long enough screw (usually M2×10–12).',
+      link:`One motor per wheel → electronic differential: when steering, the inner wheel runs slower in proportion to its turning radius.`, mass:22});
+    g.position.set(0, 32.5, s*REAR_Z);
+    wheelSpin['R'+side] = {...buildWheel(g, {flip: s<0, retainer:true}), flip: s<0};
+  }
+}
+
+/* ================= BATTERY ================= */
+{
+  const g = part('battery', {cat:'power', name:'2S 18650 pack + 2×18650 holder', explode:[0,60,0], label:[8,52,0],
+    spec:'2 × 18650 Li-ion cells, ~2000 mAh, in series: 8.4 V full, 7.4 V nominal. Open 2×18650 series holder: 76 × 41 × 19 mm, 15 cm lead with a 5.5 × 2.1 DC plug. No BMS; cells are charged separately in an external USB charger.',
+    mount:'Stuck onto the plate with ~1 mm double-sided tape (no printed tray), between the two motors, right above the rear axle. Add a cable tie around the holder to lift the cells out for charging without peeling the tape. Cut off the DC plug and replace the thin holder leads with 20 AWG silicone wire soldered right at the contacts to reduce voltage sag. Use two matched cells of the same age and fully charge both before every run.',
+    link:'Red (+) → fuse → switch. Black (−) → common GND splice.', mass:100});
+  box(g, -30,46, 24,25.5, -20.5,20.5, M.holder);
+  box(g, -30,-28.2, 24,42, -20.5,20.5, M.holder, .6); box(g, 44.2,46, 24,42, -20.5,20.5, M.holder, .6);
+  box(g, -30,46, 24,35, 19.5,20.5, M.holder); box(g, -30,46, 24,35, -20.5,-19.5, M.holder); box(g, -28,44, 24,30, -1,1, M.holder);
+  for (const [z, dir] of [[9.8, 1],[-9.8,-1]]){
+    cyl(g, 9.2, 65.2, M.cell, 'x', 8, 34.7, z, 40);
+    ring(g, 9.25, 6, .6, M.white, 'x', 8 + dir*32.3, 34.7, z, 30);
+    cyl(g, 2.8, 1.2, M.steel, 'x', 8 + dir*33.2, 34.7, z, 20);
+    box(g, dir>0?43.6:-27.6, dir>0?44.2:-28.2, 29,40, z-4,z+4, M.steel);
+    const pts = []; const x0 = dir>0 ? -28.2 : 44.2, sgn = dir>0 ? 1 : -1;
+    for (let t=0;t<=1;t+=1/80){ const a = t*Math.PI*2*5; pts.push(new V3(x0 + sgn*t*4.6, 34.7 + Math.cos(a)*3.4, z + Math.sin(a)*3.4)); }
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, .35, 6), M.steel, g);
+    const sticker = cyl(g, 9.22, 30, M.shield, 'x', 8, 34.7, z, 40); sticker.geometry = new THREE.CylinderGeometry(9.22,9.22,30,40,1,true,0,Math.PI*.5); sticker.rotation.set(0,0,Math.PI/2);
+  }
+  box(g, -30.6,-30, 28,34, 3,9, M.black); box(g, -30.6,-30, 28,34, -9,-3, M.black);
+  g.children.forEach(c => { c.position.y -= 1.5; });   // battery holder bottom at 22.5 mm = floor + 1 mm tape
+  box(g, -26,42, PLATE_TOP,PLATE_TOP+1, -17,17, TAPE_M);
+}
+{
+  const g = part('switch', {cat:'power', name:'Rocker switch 21 × 15 mm (6 A)', explode:[-26,18,0], label:[-40,46,-36],
+    spec:'21 × 15 mm panel-mount ON/OFF rocker, 6 A, with two 10 cm leads. No printed housing: it lies on its side at the rear-left corner, rocker facing the rear edge (flush with the plate edge at x = −48 mm).',
+    mount:'The 21 mm side of the body is taped to the plate with ~1 mm double-sided tape. Both terminals face inward and are soldered to silicone wire under heat-shrink.',
+    link:'In ← fuse output. Out → one wire to the VSW splice (split 3 ways: L298N +12V, Mini 560 IN+, voltage divider).', mass:5});
+  const T = PLATE_TOP;
+  box(g, -41,-25, T,T+1, -45,-26, TAPE_M);                        // tape
+  box(g, -41.2,-26.6, T+1,T+14.7, -45,-26, M.black);               // body
+  box(g, -42.8,-41.2, T+1,T+15.7, -46.1,-24.9, M.black, .4);       // bezel
+  for (const z of [-38.5,-32.5]) box(g, -26.6,-24.3, T+6,T+9.5, z-1.4,z+1.4, M.brass);   // 2 terminals
+  const rk = box(g, -48,-42.8, T+2.6,T+13.1, -44.5,-26.5, M.led, .6); rk.rotation.z = .08;
+}
+{
+  const g = part('fuse', {cat:'power', name:'3 A slow-blow fuse (or PTC) + clip holder', explode:[-26,18,0], label:[-40,34,37],
+    spec:'5 × 20 mm glass slow-blow fuse (T3A), or a resettable PTC with a 2.5–3 A hold current. Do not use a 2 A fast fuse: start-up and stall current of two TT motors plus the servo can reach 2.5–3 A for a few hundred ms. Protects against shorts: Li-ion cells can deliver tens of amps.',
+    mount:'The two-clip holder is taped onto the rear-right corner (no printed base). Its solder pins point down: bend them sideways or trim them after soldering, or use foam tape thick enough that they clear the plate.',
+    link:'In ← red (+) lead of the battery holder. Out → switch input. The fuse sits right after the battery + terminal so it protects all wiring downstream.', mass:4});
+  box(g, -44.5,-36.5, PLATE_TOP,PLATE_TOP+1, 28,46, TAPE_M);
+  box(g, -45,-36, PLATE_TOP+1,25, 27,47, M.black, .6);
+  for (const z of [29.5,44.5]){ box(g, -43,-38, 25,29.5, z-2,z+2, M.brass); }
+  cyl(g, 2.6, 20, M.glass, 'z', -40.5, 28, 37, 20);
+  cyl(g, 2.75, 5, M.steel, 'z', -40.5, 28, 29.5, 20); cyl(g, 2.75, 5, M.steel, 'z', -40.5, 28, 44.5, 20);
+  cyl(g, .15, 10, M.steel, 'z', -40.5, 28, 37, 6);
+}
+{
+  const g = part('splices', {cat:'power', name:'VSW and common GND splices', explode:[0,16,0],
+    spec:'Two soldered splices under heat-shrink: VSW (red, z = −15) and GND (black, z = −11).',
+    mount:'Lie on the plate between the front of the battery holder and the ESP32 tray, held with cable ties.',
+    link:'VSW: 1 wire from the switch → 3 out (L298N +12V, Mini 560 IN+, divider). GND: 1 wire from battery (−) → 3 out (L298N GND, Mini 560 IN−, divider).', mass:1});
+  cyl(g, 1.7, 6, M.shrink, 'x', 52, 25.5, -15, 14); cyl(g, 1.7, 6, M.shrink, 'x', 52, 25.5, -11, 14);
+}
+
+/* ================= WIRES ================= */
+const WIRES = [];
+function W(id, o){ WIRES.push(Object.assign({id}, o)); }
+const DUP_BOT = ESP_BOT - 16.5;                       // bottom of the Dupont plugs under the ESP32 (32.5 mm)
+const LH_TOP = 26.5 + LDY + 1.6 + 16.5;               // top of the Dupont plugs on the L298N header
+const sig = (i, k) => {
+  const px = pinX(i), hx = L_HX(k);
+  return {pts:[[px,DUP_BOT,ESP_ZI],[px,29,-12.8],[(px+hx)/2,27.6,-5],[hx,28.2,1.6],[hx,38,3],[hx,LH_TOP+2.4,4.6],[hx,LH_TOP+4.6,6.4],[hx,LH_TOP,7.05]]};
+};
+// power
+W('w_bp', {name:'Battery (+) → fuse', net:'VBAT', kind:'power', color:'red', a:'battery', b:'fuse', ap:'Holder red lead', bp:'Fuse input clip', sb:true,
+  pts:[[-30.6,29.5,6],[-34,28,10],[-39,26.5,19],[-40.5,25.8,26.6]]});
+W('w_fs', {name:'Fuse → switch', net:'VBAT', kind:'power', color:'red', a:'fuse', b:'switch', ap:'Fuse output clip', bp:'Switch input lead', sa:true, sb:true,
+  pts:[[-40.5,25.8,47.4],[-42,25.5,48.6],[-46.2,25,47.6],[-46.8,24.6,40],[-46.8,24.6,0],[-46.2,24.6,-18],[-40,24.4,-22.8],[-28,24.4,-22.8],[-21.8,25.2,-25.5],[-21,27.6,-34],[-23.6,29.2,-38.5]]});
+W('w_sw', {name:'Switch → VSW splice', net:'VSW', kind:'power', color:'red', a:'switch', b:'splices', ap:'Switch output lead', bp:'VSW splice', sa:true,
+  pts:[[-23.6,29.2,-32.5],[-21.6,27.6,-30],[-20,25,-24.5],[-14,24.4,-22.1],[40,24.4,-22.1],[47.8,24.6,-22.1],[48.6,25.2,-17],[49,25.5,-15]]});
+W('w_bn', {name:'Battery (−) → GND splice', net:'GND', kind:'power', color:'black', a:'battery', b:'splices', ap:'Holder black lead', bp:'GND splice',
+  pts:[[-30.6,29.5,-6],[-33,27.5,-11],[-33.5,26.4,-19],[-28,26.2,-22.1],[40,26.2,-22.1],[46.8,26.4,-21.6],[48.6,26.4,-17.5],[49,25.5,-11]]});
+W('w_12v', {name:'VSW → L298N +12V', net:'VSW', kind:'power', color:'red', a:'splices', b:'l298n', ap:'VSW splice', bp:'+12V terminal', sa:true,
+  pts:[[55,25.5,-15],[57,26,-11.5],[60,25.4,-8.5],[66,25.2,-4],[69.5,25.4,1],[69.5,26.4,3.4],[69.5,27.5,4.6]]});
+W('w_minip', {name:'VSW → Mini 560 IN+', net:'VSW', kind:'power', color:'red', a:'splices', b:'mini560', ap:'VSW splice', bp:'IN+ pad', sa:true, sb:true,
+  pts:[[55,25.5,-15],[56.8,24.6,-11],[59,24.4,-9.5],[106,24.4,-9.5],[110,24.8,-7],[112.5,25.4,-5.5],[113.2,MT+.6,-5]]});
+W('w_divp', {name:'VSW → voltage divider (VBAT)', net:'VSW', kind:'power', color:'red', a:'splices', b:'divider', ap:'VSW splice', bp:'R1 100k end', thin:true, sa:true, sb:true,
+  pts:[[49,25.5,-15],[48.2,26,-17],[49.6,25.8,-19],[51,25.3,-19.5]]});
+W('w_gl', {name:'GND → L298N GND', net:'GND', kind:'power', color:'black', a:'splices', b:'l298n', ap:'GND splice', bp:'GND terminal', sa:true,
+  pts:[[55,25.5,-11],[58,25.6,-7.5],[66,25.4,-3.6],[72,25.4,0.5],[74.5,26.4,3.4],[74.5,27.5,4.6]]});
+W('w_gm', {name:'GND → Mini 560 IN−', net:'GND', kind:'power', color:'black', a:'splices', b:'mini560', ap:'GND splice', bp:'Input GND pad', sa:true, sb:true,
+  pts:[[55,25.5,-11],[57.5,24.5,-8.5],[60,24.4,-7.4],[106,24.4,-7.4],[110,24.8,-2.5],[112.5,25.4,-.4],[113.2,MT+.6,0]]});
+W('w_gd', {name:'GND → voltage divider', net:'GND', kind:'power', color:'black', a:'splices', b:'divider', ap:'GND splice', bp:'R2 33k end', thin:true, sa:true, sb:true,
+  pts:[[49,25.5,-11],[48.6,27.8,-12.8],[49.5,28.4,-15],[48.8,27.8,-19],[48.8,26.4,-27],[51,25.3,-28.5]]});
+W('w_5vs', {name:'Mini 560 OUT+ → servo 5 V board', net:'5V', kind:'power', color:'red', a:'mini560', b:'servoBoard', ap:'OUT+ pad', bp:'5V pad', sa:true, sb:true,
+  pts:[[140,MT+.6,-4],[142.6,27.4,-6.5],[145,28.6,-8.5],[155,28.6,-8.5],[157.4,25.8,-12.4],[158.5,24.3,-13]]});
+W('w_gs', {name:'Mini 560 OUT− → servo board GND', net:'GND', kind:'power', color:'black', a:'mini560', b:'servoBoard', ap:'Output GND pad', bp:'GND pad', sa:true, sb:true,
+  pts:[[140,MT+.6,4],[142.4,28,1],[144.5,30.4,-11],[155,30.4,-11],[157.4,26.2,-15.2],[158.5,24.3,-15.8]]});
+W('w_vin', {name:'Mini 560 OUT+ → diode 1N5819 → ESP32 5V', net:'5V', kind:'power', color:'red', a:'mini560', b:'esp32', ap:'OUT+ pad', bp:'5V pin', thin:true, sa:true,
+  pts:[[140,MT+.6,-4],[137.5,28.2,-6.6],[124.6,28.6,-6.9],[117.4,28.6,-6.9],[111,28.2,-8],[108.4,29.2,-12],[pinX(18),31.6,-14.2],[pinX(18),DUP_BOT,ESP_ZI]]});
+W('w_gesp', {name:'Mini 560 OUT− → ESP32 GND', net:'GND', kind:'power', color:'black', a:'mini560', b:'esp32', ap:'Output GND pad', bp:'GND pin', thin:true, sa:true,
+  pts:[[140,MT+.6,4],[137.5,28.2,6.6],[114,28.2,6.6],[111.4,26.8,1.5],[108.6,25,-5],[100,26.6,-10.4],[pinX(13),30.6,-13.8],[pinX(13),DUP_BOT,ESP_ZI]]});
+// motors (right motor tail → OUT1/OUT2 at the rear of the L298N; left motor → OUT3/OUT4 at the front)
+const L_OUT_X0 = 59 + LDX, L_OUT_X1 = 102 + LDX, L_TERM_Y = 26.5 + LDY + 1.6 + 3;
+W('w_mR1', {name:'Right motor (+) → OUT1', net:'MA', kind:'motor', color:'red', a:'motorR', b:'l298n', ap:'Motor solder tab', bp:'OUT1', sa:true,
+  pts:[[53.6,37.5,MOTOR_Z-4],[57,40.5,36.8],[61.2,36,35.5],[L_OUT_X0-.6,L_TERM_Y,35.5]]});
+W('w_mR2', {name:'Right motor (−) → OUT2', net:'MA', kind:'motor', color:'black', a:'motorR', b:'l298n', ap:'Motor solder tab', bp:'OUT2', sa:true,
+  pts:[[53.6,37.5,MOTOR_Z+4],[57,40.5,44],[61.2,36,40.5],[L_OUT_X0-.6,L_TERM_Y,40.5]]});
+W('w_mL1', {name:'Left motor (+) → OUT3', net:'MB', kind:'motor', color:'red', a:'motorL', b:'l298n', ap:'Motor solder tab', bp:'OUT3', sa:true,
+  pts:[[53.6,27.5,-(MOTOR_Z-4)],[55.9,26.5,-35],[56,24.9,-27],[56,24.4,-17.5],[57.4,24.4,-5],[60,24.4,-3.1],[106,24.4,-3.1],[109.65,26,4],[109.65,30,25],[109.4,L_TERM_Y,35.5],[L_OUT_X1+.6,L_TERM_Y,35.5]]});
+W('w_mL2', {name:'Left motor (−) → OUT4', net:'MB', kind:'motor', color:'black', a:'motorL', b:'l298n', ap:'Motor solder tab', bp:'OUT4', sa:true,
+  pts:[[53.6,27.5,-(MOTOR_Z+4)],[55.5,26.5,-41],[56.4,26.3,-30],[56.4,26.3,-20],[57,27,-10],[57.4,27,-4],[58.8,25.8,-1.2],[61,24.4,-1.2],[105,24.4,-1.2],[107.95,26,5],[107.95,28.5,30],[108.3,31,38],[108.4,L_TERM_Y,40.5],[L_OUT_X1+.6,L_TERM_Y,40.5]]});
+// signals
+W('s_ena', Object.assign({name:'GPIO25 → ENA (right motor PWM)', net:'SIG', kind:'signal', color:'yellow', a:'esp32', b:'l298n', ap:'GPIO25', bp:'ENA', gpio:25}, sig(8, 0)));
+W('s_in1', Object.assign({name:'GPIO26 → IN1', net:'SIG', kind:'signal', color:'green', a:'esp32', b:'l298n', ap:'GPIO26', bp:'IN1', gpio:26}, sig(9, 1)));
+W('s_in2', Object.assign({name:'GPIO27 → IN2', net:'SIG', kind:'signal', color:'blue', a:'esp32', b:'l298n', ap:'GPIO27', bp:'IN2', gpio:27}, sig(10, 2)));
+W('s_in3', Object.assign({name:'GPIO32 → IN3', net:'SIG', kind:'signal', color:'gray', a:'esp32', b:'l298n', ap:'GPIO32', bp:'IN3', gpio:32}, sig(6, 3)));
+W('s_in4', Object.assign({name:'GPIO33 → IN4', net:'SIG', kind:'signal', color:'white', a:'esp32', b:'l298n', ap:'GPIO33', bp:'IN4', gpio:33}, sig(7, 4)));
+W('s_enb', Object.assign({name:'GPIO13 → ENB (left motor PWM)', net:'SIG', kind:'signal', color:'purple', a:'esp32', b:'l298n', ap:'GPIO13', bp:'ENB', gpio:13}, sig(14, 5)));
+W('s_srv', {name:'GPIO18 → servo signal', net:'SIG', kind:'signal', color:'orange', a:'esp32', b:'servoBoard', ap:'GPIO18', bp:'S pad', gpio:18, sb:true,
+  pts:[[pinX(8),DUP_BOT,ESP_ZO],[pinX(8),28.5,-39.6],[84,25.2,-42.2],[104,25,-42.2],[113,24.8,-34],[120,24.4,-26.5],[140,24.4,-26],[143.2,26.4,-15.5],[145,29.6,-13.5],[155,29.6,-13.5],[157.4,25.8,-18],[158.5,24.3,-18.6]]});
+W('s_adc', {name:'Voltage divider → GPIO34 (ADC1)', net:'SIG', kind:'signal', color:'brown', a:'divider', b:'esp32', ap:'R1/R2 midpoint', bp:'GPIO34', gpio:34, sa:true,
+  pts:[[54,25.3,-24],[55.4,28.6,-24.4],[58.5,27.6,-26],[61.5,25,-21],[pinX(4)-2,25,-20],[pinX(4),28.5,-16.4],[pinX(4),DUP_BOT,ESP_ZI]]});
+// servo cable (3 cores) → vertical plug on the 5 V board
+[['brown',170.46,'GND (brown)'],['red',173,'+5V (red)'],['orange',175.54,'Signal (orange)']].forEach(([col,px,lbl],k)=>{
+  const dz = (k-1)*0.9;
+  W('c_srv'+k, {name:'Servo cable · '+lbl, net:k===0?'GND':k===1?'5V':'SIG', kind:'cable', color:col, a:'servo', b:'servoBoard', ap:'Servo body', bp:'Servo header', cable:true,
+    pts:[[190.2,22.5,dz],[192.6,23.4,dz],[195.6,29,-4+dz],[194.6,33.5,-9+dz],[184,36.6,-12+dz],[177,43.4,-16+dz*.5],[px,41,-16]]});
+});
+const NET_INFO = {
+  VBAT:{name:'VBAT: battery before the switch', col:'red'}, VSW:{name:'VSW: battery after the switch (7.0–8.4 V)', col:'red'}, '5V':{name:'5 V from the Mini 560', col:'red'},
+  GND:{name:'Common GND', col:'black'}, MA:{name:'Motor A (right)', col:'red'}, MB:{name:'Motor B (left)', col:'red'}, SIG:{name:'3.3 V signal', col:'orange'}
+};
+const KIND_SPEC = {
+  power:'20 AWG silicone wire, soldered, joints under heat-shrink.',
+  motor:'20 AWG silicone wire soldered to the motor tabs, other end in the L298N screw terminal.',
+  signal:'3.3 V Dupont jumper.',
+  cable:'Stock 3-core servo cable with a 3-pin female plug.'
+};
+const wireMat = {};
+function wireR(w){ return w.cable ? .42 : w.kind==='signal' ? .55 : w.thin ? .7 : .85; }
+for (const w of WIRES){
+  const g = part(w.id, {cat:'wire', name:w.name, wire:w});
+  w.mesh = mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color:WIRE_COL[w.color], roughness:.55}), g);
+  w.mesh.castShadow = true;
+  w.shrinks = [];
+  if (w.sa) w.shrinks.push({end:0, m:cyl(g, wireR(w)+.45, 4.5, M.shrink, 'y', 0,0,0, 12)});
+  if (w.sb) w.shrinks.push({end:1, m:cyl(g, wireR(w)+.45, 4.5, M.shrink, 'y', 0,0,0, 12)});
+}
+
+/* ---------- finalize parts ---------- */
+for (const p of PARTS){
+  p.base.copy(p.g.position);
+  p.g.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); o.userData.pid = p.id; p.meshes.push(o); p.mats.push({m:o.material, op:o.material.opacity, tr:o.material.transparent, em:o.material.emissive ? o.material.emissive.clone() : null}); } });
+}
+
+/* ---------- labels ---------- */
+const labelObjs = [];
+for (const p of PARTS){
+  if (!p.meta.label) continue;
+  const d = document.createElement('div'); d.className = 'lbl ' + p.cat; d.textContent = p.meta.short || p.meta.name.replace(/ \(.*\)$/,'');
+  d.addEventListener('pointerdown', e => e.stopPropagation());
+  d.addEventListener('click', e => { e.stopPropagation(); select(p.id); });
+  const o = new THREE.CSS2DObject(d);
+  const [x,y,z] = p.meta.label;
+  if (p.id.startsWith('tierod')) { o.userData.dynamic = true; }
+  o.position.set(x,y,z); p.g.add(o); p.label = o; p.labelEl = d; labelObjs.push(o);
+}
+P.knuckleR.labelEl && (P.knuckleR.labelEl.textContent = 'Knuckle + arm');
+P.wheelFR.labelEl && (P.wheelFR.labelEl.textContent = 'Front wheel');
+P.tierodR.labelEl && (P.tierodR.labelEl.textContent = 'Tie rod');
+P.motorR.labelEl.textContent = 'Motor TT (A)'; P.motorL.labelEl.textContent = 'Motor TT (B)';
+P.battery.labelEl.textContent = '2S 18650 pack'; P.servoBoard.labelEl.textContent = '1000 µF cap + 5 V board';
+P.divider.labelEl.textContent = 'Divider 100k/33k'; P.steerMount.labelEl.textContent = 'Kingpin yoke';
+P.servoSaver.labelEl.textContent = 'Servo saver PLA'; P.mini560.labelEl.textContent = 'Mini 560 5 V';
+P.esp32.labelEl.textContent = 'ESP32 NodeMCU-32S'; P.chassis.labelEl.textContent = 'PETG chassis';
+P.switch.labelEl.textContent = 'Switch'; P.fuse.labelEl.textContent = 'Fuse';
+
+/* ---------- dimension annotations ---------- */
+const dimGroup = new THREE.Group(); scene.add(dimGroup);
+function setVis(g, v){ g.visible = v; g.traverse(o => { if (o.isCSS2DObject) o.visible = v; }); }
+function dimLine(a, b, text, offLabel=[0,0,0]){
+  const mat = new THREE.LineBasicMaterial({color:0x56656f});
+  const ab = new V3().subVectors(b,a).normalize(); const perp = new V3(-ab.z, 0, ab.x).multiplyScalar(4);
+  const pts = [a, b, a.clone().add(perp), a.clone().sub(perp), b.clone().add(perp), b.clone().sub(perp)];
+  const g = new THREE.BufferGeometry().setFromPoints([pts[0],pts[1],pts[2],pts[3],pts[4],pts[5]]);
+  const l = new THREE.LineSegments(g, mat); dimGroup.add(l); dimLines.push(l);
+  const d = document.createElement('div'); d.className = 'dim'; d.textContent = text;
+  const o = new THREE.CSS2DObject(d); o.position.copy(a).add(b).multiplyScalar(.5).add(new V3(...offLabel)); dimGroup.add(o);
+}
+dimLine(new V3(0,.3,-100), new V3(150,.3,-100), 'L = 150 mm', [0,0,-6]);
+dimLine(new V3(-62,.3,-REAR_Z), new V3(-62,.3,REAR_Z), 'rear track 138 mm', [-8,0,0]);
+dimLine(new V3(248,.3,-(KP_Z+WHEEL_OFF)), new V3(248,.3,KP_Z+WHEEL_OFF), `front track ${Math.round(2*(KP_Z+WHEEL_OFF))} mm`, [10,0,0]);
+dimLine(new V3(232,.3,-KP_Z), new V3(232,.3,KP_Z), `kingpin ${Math.round(2*KP_Z)} mm`, [10,0,0]);
+dimLine(new V3(80,0,-62), new V3(80,18,-62), 'ground clearance 18 mm', [0,0,-12]);
+dimLine(new V3(-32.5,.3,100), new V3(215,.3,100), 'overall length ≈ 263 mm', [0,0,8]);
+
+/* ---------- steering solver ---------- */
+function rotY(x, z, a){ const c = Math.cos(a), s = Math.sin(a); return [x*c + z*s, -x*s + z*c]; }
+function armEnd(s, d){ const [x,z] = rotY(ARM_X, s*ARM_Z, d); return [150+x, s*KP_Z+z]; }
+function hornTip(s, p){ const [x,z] = rotY(HORN_X, s*HORN_Z, p); return [SH_X+x, z]; }
+const dist2 = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+const ROD = {}; for (const s of [1,-1]) ROD[s] = dist2(armEnd(s,0), hornTip(s,0));
+function solveDelta(s, p, guess=0){
+  const f = d => dist2(armEnd(s,d), hornTip(s,p)) - ROD[s];
+  let best = null, step = .5*D2R, prev = f(-60*D2R), prevD = -60*D2R;
+  for (let d=-60*D2R+step; d<=60*D2R+1e-9; d+=step){
+    const v = f(d);
+    if ((prev<=0 && v>=0) || (prev>=0 && v<=0)){
+      let lo = prevD, hi = d, flo = prev;
+      for (let k=0;k<40;k++){ const mid=(lo+hi)/2, fm=f(mid); if ((flo<=0 && fm<=0) || (flo>=0 && fm>=0)){ lo=mid; flo=fm; } else hi=mid; }
+      const r = (lo+hi)/2; if (best===null || Math.abs(r-guess) < Math.abs(best-guess)) best = r;
+    }
+    prev = v; prevD = d;
+  }
+  return best ?? guess;
+}
+const PHI_SIGN = solveDelta(1, 5*D2R) > 0 ? 1 : -1; // phi sign that turns left
+let PHI_MAX;
+{ let lo = 1*D2R, hi = 85*D2R;
+  const g = ph => Math.max(Math.abs(solveDelta(1, PHI_SIGN*ph)), Math.abs(solveDelta(-1, PHI_SIGN*ph))) - 30*D2R;
+  for (let k=0;k<40;k++){ const m=(lo+hi)/2; if (g(m) > 0) hi = m; else lo = m; } PHI_MAX = (lo+hi)/2; }
+const steerState = {u:0, phi:0, dL:0, dR:0};
+function setSteer(u){
+  steerState.u = u; const phi = PHI_SIGN * u * PHI_MAX;
+  steerState.phi = phi;
+  steerState.dL = solveDelta(-1, phi, steerState.dL); steerState.dR = solveDelta(1, phi, steerState.dR);
+  hornRot.rotation.y = phi; pivots.L.rotation.y = steerState.dL; pivots.R.rotation.y = steerState.dR;
+  rodsDirty = true; geoDirty = true; updateReadout();
+}
+
+/* ---------- tie rods ---------- */
+let rodsDirty = true;
+const _a = new V3(), _b = new V3();
+function updateRods(){
+  scene.updateMatrixWorld(true);
+  for (const side of ['L','R']){
+    const r = rods[side];
+    P['knuckle'+side].anchors.armEnd.getWorldPosition(_a);
+    P.servoSaver.anchors['tip'+side].getWorldPosition(_b);
+    const off = P['tierod'+side].g.position; // explode offset already applied to group; rods drawn in world -> subtract
+    const a = _a.clone().sub(off), b = _b.clone().sub(off);
+    r.e1.position.copy(a); r.e2.position.copy(b);
+    const dir = new V3().subVectors(a,b); const len = dir.length();
+    r.rod.position.copy(a).add(b).multiplyScalar(.5); r.rod.scale.set(1, Math.max(len-5.6, .1), 1);
+    r.rod.quaternion.setFromUnitVectors(UP, dir.normalize());
+    if (P['tierod'+side].label) P['tierod'+side].label.position.copy(r.rod.position).add(new V3(0,6,0));
+  }
+  rodsDirty = false;
+}
+
+/* ---------- wires build ---------- */
+let explodeT = 0;
+function partOffset(id){ return P[id] ? P[id].explode.clone().multiplyScalar(explodeT) : new V3(); }
+function buildWires(){
+  for (const w of WIRES){
+    const oa = partOffset(w.a), ob = partOffset(w.b), n = w.pts.length;
+    const pts = w.pts.map((p,i) => new V3(...p).add(oa.clone().lerp(ob, i/(n-1))));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    const segs = Math.max(24, Math.round(curve.getLength()/1.5));
+    w.mesh.geometry.dispose();
+    w.mesh.geometry = new THREE.TubeGeometry(curve, segs, wireR(w), 8, false);
+    w.length = curve.getLength();
+    for (const sh of w.shrinks){
+      const t = sh.end ? 1 : 0, tan = curve.getTangentAt(t), pt = curve.getPointAt(t);
+      sh.m.position.copy(pt).addScaledVector(tan, sh.end ? -2.3 : 2.3);
+      sh.m.quaternion.setFromUnitVectors(UP, tan); sh.m.rotation.order = 'XYZ';
+    }
+  }
+}
+
+/* ---------- steering geometry overlay ---------- */
+const geoGroup = new THREE.Group(); scene.add(geoGroup);
+const geoMat = new THREE.LineBasicMaterial({color:0xd9542c}), geoMat2 = new THREE.LineDashedMaterial({color:0x2f86a6, dashSize:6, gapSize:4});
+const geoAxL = new THREE.Line(new THREE.BufferGeometry(), geoMat), geoAxR = new THREE.Line(new THREE.BufferGeometry(), geoMat), geoRear = new THREE.Line(new THREE.BufferGeometry(), geoMat);
+const circles = ['FL','FR','RL','RR'].map(() => new THREE.LineLoop(new THREE.BufferGeometry(), geoMat2));
+const icr = new THREE.Mesh(new THREE.RingGeometry(3, 5, 24), new THREE.MeshBasicMaterial({color:0xd9542c, side:THREE.DoubleSide})); icr.rotation.x = -Math.PI/2;
+geoGroup.add(geoAxL, geoAxR, geoRear, icr, ...circles);
+let geoDirty = true, ICR = null;
+function wheelCenterF(s, d){ const [x,z] = rotY(0, s*WHEEL_OFF, d); return [150+x, s*KP_Z+z]; }
+function updateGeo(){
+  const {dL, dR} = steerState; const y = .6;
+  const straight = Math.abs(dL) < .2*D2R && Math.abs(dR) < .2*D2R;
+  geoGroup.visible = document.getElementById('o-geo').checked && !straight;
+  ICR = null;
+  if (!straight){
+    const zi = {};
+    for (const [s, d, line] of [[-1,dL,geoAxL],[1,dR,geoAxR]]){
+      const [cx, cz] = wheelCenterF(s, d), ax = Math.sin(d), az = Math.cos(d);
+      const t = -cx/ax; zi[s] = cz + t*az;
+      line.geometry.setFromPoints([new V3(cx,y,cz), new V3(0,y,zi[s])]);
+    }
+    const zc = (zi[-1] + zi[1]) / 2; ICR = {x:0, z:zc, zL:zi[-1], zR:zi[1]};
+    geoRear.geometry.setFromPoints([new V3(0,y,-REAR_Z*Math.sign(zc)), new V3(0,y,zc)]);
+    icr.position.set(0, y, zc);
+    const wc = [[...wheelCenterF(-1,dL)],[...wheelCenterF(1,dR)],[0,-REAR_Z],[0,REAR_Z]];
+    circles.forEach((c,i) => { const r = Math.hypot(wc[i][0], wc[i][1]-zc); const pts=[]; for (let k=0;k<128;k++){ const a=k/128*Math.PI*2; pts.push(new V3(Math.cos(a)*r, y, zc+Math.sin(a)*r)); } c.geometry.setFromPoints(pts); c.computeLineDistances(); });
+  }
+  geoDirty = false;
+}
+
+/* ---------- readouts ---------- */
+const $ = id => document.getElementById(id);
+let throttle = 0;
+function rearDuty(){
+  if (!ICR) return [1,1];
+  const R = Math.abs(ICR.z); const inn = Math.max(R-REAR_Z,0)/(R+REAR_Z);
+  return [inn, 1];
+}
+function updateReadout(){
+  const {dL, dR, phi} = steerState;
+  $('r-servo').textContent = fmt(phi/D2R*PHI_SIGN) + '°';
+  $('r-dl').textContent = fmt(dL/D2R) + '°'; $('r-dr').textContent = fmt(dR/D2R) + '°';
+  if (Math.abs(steerState.u) < .005){ ['r-ideal','r-err'].forEach(i=>$(i).textContent='–'); $('r-R').textContent='∞'; $('r-pwm').textContent='100 / 100%'; }
+  else {
+    const left = steerState.u > 0, din = Math.abs(left? dL : dR), dout = Math.abs(left? dR : dL);
+    const ideal = Math.atan(150 / (150/Math.tan(din) + 2*KP_Z));
+    $('r-ideal').textContent = fmt(ideal/D2R) + '°'; $('r-err').textContent = (dout-ideal>=0?'+':'') + fmt((dout-ideal)/D2R) + '°';
+    if (geoDirty) updateGeo();
+    if (ICR){ const R = Math.abs(ICR.z); $('r-R').textContent = fmt(R/10) + ' cm'; const [di] = rearDuty(); $('r-pwm').textContent = Math.round(di*100) + ' / 100%'; }
+  }
+  $('r-v').textContent = fmt(throttle*0.6, 2) + ' m/s';
+}
+
+/* ---------- explode ---------- */
+function applyExplode(t){
+  explodeT = t;
+  for (const p of PARTS){ if (p.cat==='wire') continue; p.g.position.copy(p.base).addScaledVector(p.explode, t); }
+  // tie rods follow anchors; their groups stay at base
+  P.tierodL.g.position.set(0,0,0); P.tierodR.g.position.set(0,0,0);
+  buildWires(); rodsDirty = true;
+}
+
+/* ---------- look (highlight / dim / filters) ---------- */
+const state = {sel:null, related:new Set(), isolate:null, xray:false, wires:true, labels:true, catOn:{frame:1,steer:1,drive:1,elec:1,power:1,wire:1}};
+const HL = new THREE.Color(0xff7a1a), REL = new THREE.Color(0xffb347);
+function applyLook(){
+  for (const p of PARTS){
+    const vis = !!state.catOn[p.cat] && (p.cat!=='wire' || state.wires);
+    p.g.visible = vis;
+    let op = 1;
+    if (state.xray && p.cat==='frame') op = .25;
+    if (state.isolate && !state.isolate.has(p.id)) op = Math.min(op, .07);
+    const sel = state.sel === p.id, rel = state.related.has(p.id);
+    for (const mm of p.mats){
+      const m = mm.m, o = Math.min(op, mm.tr ? mm.op : 1);
+      m.transparent = o < 1 || mm.tr; m.opacity = o; m.depthWrite = o >= .5;
+      if (m.emissive) { m.emissive.copy(sel ? HL : rel ? REL : mm.em); m.emissiveIntensity = sel ? .55 : rel ? .35 : 1; }
+    }
+    if (p.labelEl){ p.labelEl.classList.toggle('sel', sel); p.label.visible = vis && state.labels && op > .2; }
+  }
+}
+
+/* ---------- picking ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downXY = null;
+function pick(ev){
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((ev.clientX-r.left)/r.width)*2-1, -((ev.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc, camera);
+  const objs = []; for (const p of PARTS) if (p.g.visible) for (const m of p.meshes) if (m.material.opacity > .2) objs.push(m);
+  const hit = ray.intersectObjects(objs, false)[0];
+  return hit ? hit.object.userData.pid : null;
+}
+renderer.domElement.addEventListener('pointerdown', e => { downXY = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downXY) return; const moved = Math.hypot(e.clientX-downXY[0], e.clientY-downXY[1]); downXY = null;
+  if (moved > 5) return; const id = pick(e); select(id);
+});
+const tip = $('tip'); let hoverT = 0;
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.buttons) { tip.hidden = true; return; }
+  const now = performance.now(); if (now - hoverT < 50) return; hoverT = now;
+  const id = pick(e);
+  if (id){ const r = view.getBoundingClientRect(); tip.hidden = false; tip.textContent = P[id].meta.name; tip.style.left = (e.clientX-r.left)+'px'; tip.style.top = (e.clientY-r.top)+'px'; renderer.domElement.style.cursor='pointer'; }
+  else { tip.hidden = true; renderer.domElement.style.cursor=''; }
+});
+renderer.domElement.addEventListener('pointerleave', () => tip.hidden = true);
+
+/* ---------- selection & detail ---------- */
+function wiresOf(id){ return WIRES.filter(w => w.a===id || w.b===id); }
+const catDot = c => `<span class="dot ${c}"></span>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function select(id, opts={}){
+  state.sel = id || null; state.related = new Set();
+  const det = $('detail');
+  if (!id){ det.innerHTML = '<p class="empty">Select a part in the model or in the list to see its specs, how it mounts to the frame and what it connects to.</p>'; state.isolate = opts.keepIso ? state.isolate : state.isolate; applyLook(); syncRows(); return; }
+  const p = P[id], m = p.meta;
+  let html = `<div class="cat">${catDot(p.cat)}${CATS[p.cat].name}</div><h3>${esc(m.name)}</h3>`;
+  if (p.cat === 'wire'){
+    const w = m.wire; state.related.add(w.a); state.related.add(w.b);
+    html += `<div class="k">From → to</div><p><b>${esc(P[w.a].meta.name)}</b> · ${esc(w.ap)}<br>→ <b>${esc(P[w.b].meta.name)}</b> · ${esc(w.bp)}</p>`;
+    html += `<div class="k">Wire type</div><p>${esc(KIND_SPEC[w.kind])}${w.kind==='signal' ? ' The ESP32 and L298N have male pins, so this needs female–female Dupont jumpers.' : ''}${(w.id==='w_vin'||w.id==='w_gesp') ? ' The ESP32 draws ~0.25 A, so a female Dupont crimp on 22 AWG silicone wire is fine.' : ''}</p>`;
+    html += `<div class="k">Net</div><p>${esc(NET_INFO[w.net].name)} · length ≈ ${Math.round(w.length||0)} mm</p>`;
+    html += `<div class="btns"><button id="d-a">Show start</button><button id="d-b">Show end</button></div>`;
+    det.innerHTML = html;
+    $('d-a').onclick = () => select(w.a); $('d-b').onclick = () => select(w.b);
+  } else {
+    const ws = wiresOf(id); ws.forEach(w => state.related.add(w.id));
+    html += `<div class="k">Specs</div><p>${esc(m.spec)}</p><div class="k">Mounting</div><p>${esc(m.mount)}</p><div class="k">Connections</div><p>${esc(m.link)}</p>`;
+    if (ws.length){
+      html += `<div class="k">Wires (${ws.length})</div><div class="conns">` + ws.map(w => `<div class="row" tabindex="0" data-w="${w.id}"><span class="wire-sw" style="background:#${WIRE_COL[w.color].toString(16).padStart(6,'0')}"></span><span class="nm">${esc(w.name)}</span><span class="meta">${esc(w.a===id ? w.ap : w.bp)}</span></div>`).join('') + '</div>';
+    }
+    html += `<div class="btns"><button id="d-focus">Zoom to</button><button id="d-iso">${state.isolate ? 'Show all' : 'Isolate'}</button></div>`;
+    det.innerHTML = html;
+    det.querySelectorAll('[data-w]').forEach(r => { r.onclick = () => select(r.dataset.w); r.onkeydown = e => { if (e.key==='Enter') select(r.dataset.w); }; });
+    $('d-focus').onclick = () => focusPart(id);
+    $('d-iso').onclick = () => { state.isolate = state.isolate ? null : new Set([id, ...ws.map(w=>w.id), ...ws.flatMap(w=>[w.a,w.b])]); select(id); };
+  }
+  applyLook(); syncRows();
+}
+function focusPart(id){
+  const b = new THREE.Box3().setFromObject(P[id].g); const c = b.getCenter(new V3()); const sz = Math.max(b.getSize(new V3()).length(), 30);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  tweenCam(c.clone().addScaledVector(dir, sz*2.4 + 40), c);
+}
+
+/* ---------- camera ---------- */
+let tween = null;
+function tweenCam(pos, target){
+  if (reduceMotion){ camera.position.copy(pos); controls.target.copy(target); controls.update(); return; }
+  tween = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos, t1:target, s:performance.now()};
+}
+const VIEWS = {
+  iso:[[-250,250,330],[80,28,0]], top:[[82,560,0.1],[82,0,0]], side:[[82,40,-520],[82,32,0]], front:[[560,60,0],[80,32,0]],
+  bottom:[[82,-420,30],[82,0,0]], steer:[[250,140,150],[165,36,0]], elec:[[40,190,-150],[95,32,-5]]
+};
+$('views').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('views').querySelectorAll('button').forEach(x => x.classList.toggle('on', x===b));
+  const [p,t] = VIEWS[b.dataset.v]; tweenCam(new V3(...p), new V3(...t));
+});
+
+/* ---------- controls wiring ---------- */
+$('steer').addEventListener('input', e => { const v = +e.target.value; $('steerOut').textContent = (v>0?'left ':v<0?'right ':'') + Math.abs(v) + '%'; sweep = false; $('sweep').classList.remove('on'); setSteer(v/100); });
+$('thr').addEventListener('input', e => { throttle = +e.target.value/100; $('thrOut').textContent = e.target.value + '%'; updateReadout(); });
+$('explode').addEventListener('input', e => { $('expOut').textContent = e.target.value + '%'; applyExplode(+e.target.value/100); });
+$('center').onclick = () => { sweep = false; $('sweep').classList.remove('on'); $('steer').value = 0; $('thr').value = 0; throttle = 0; $('steerOut').textContent = '0%'; $('thrOut').textContent = '0%'; setSteer(0); };
+let sweep = false, sweepT = 0;
+$('sweep').onclick = () => { sweep = !sweep; $('sweep').classList.toggle('on', sweep); };
+$('o-wires').onchange = e => { state.wires = e.target.checked; applyLook(); };
+$('o-labels').onchange = e => { state.labels = e.target.checked; applyLook(); };
+$('o-dims').onchange = e => setVis(dimGroup, e.target.checked);
+$('o-geo').onchange = () => { geoDirty = true; updateGeo(); };
+$('o-xray').onchange = e => { state.xray = e.target.checked; applyLook(); };
+$('o-cg').onchange = e => setVis(cgGroup, e.target.checked);
+const cats = $('cats');
+for (const [k,v] of Object.entries(CATS)){
+  const c = document.createElement('span'); c.className = 'chip'; c.tabIndex = 0; c.innerHTML = catDot(k) + v.name;
+  const tog = () => { state.catOn[k] = state.catOn[k] ? 0 : 1; c.classList.toggle('off', !state.catOn[k]); applyLook(); };
+  c.onclick = tog; c.onkeydown = e => { if (e.key==='Enter' || e.key===' '){ e.preventDefault(); tog(); } };
+  cats.appendChild(c);
+}
+
+/* ---------- center of gravity (estimate) ---------- */
+const cgGroup = new THREE.Group(); scene.add(cgGroup);
+let CG = null;
+function computeCG(){
+  scene.updateMatrixWorld(true);   // the front wheel assemblies live in a rotating group: update matrices before measuring
+  let m = 0, mx = 0, mz = 0, my = 0; const b = new THREE.Box3(), c = new V3();
+  for (const p of PARTS){ const mass = p.meta.mass ?? (p.cat==='wire' ? .5 : 0); if (!mass) continue; b.setFromObject(p.g); b.getCenter(c); m += mass; mx += mass*c.x; my += mass*c.y; mz += mass*c.z; }
+  CG = {m, x:mx/m, y:my/m, z:mz/m, front: (mx/m)/150};
+  const sph = new THREE.Mesh(new THREE.SphereGeometry(4.5, 24, 16), new THREE.MeshBasicMaterial({color:0xd9542c})); sph.position.set(CG.x, CG.y, CG.z);
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(CG.x,0,CG.z), new V3(CG.x,CG.y,CG.z)]), new THREE.LineBasicMaterial({color:0xd9542c}));
+  const d = document.createElement('div'); d.className = 'dim'; d.textContent = `centre of gravity · ${Math.round((1-CG.front)*100)}% rear / ${Math.round(CG.front*100)}% front · ~${Math.round(m)} g`;
+  const o = new THREE.CSS2DObject(d); o.position.set(CG.x, CG.y+14, CG.z);
+  cgGroup.add(sph, line, o);
+}
+
+/* ---------- side panel lists ---------- */
+function syncRows(){ document.querySelectorAll('[data-pid]').forEach(r => r.classList.toggle('sel', r.dataset.pid === state.sel)); }
+function buildLists(){
+  const tp = $('tab-parts'); let h = '';
+  for (const [k,v] of Object.entries(CATS)){
+    if (k==='wire') continue;
+    h += `<div class="group-h">${catDot(k)}${v.name}</div>`;
+    PARTS.filter(p => p.cat===k).forEach(p => { h += `<div class="row" tabindex="0" data-pid="${p.id}"><span class="nm">${esc(p.meta.name)}</span>${p.meta.mass ? `<span class="meta">~${p.meta.mass} g</span>` : ''}</div>`; });
+  }
+  h += `<div class="note"><b>Masses are estimates</b> (total ~${Math.round(CG.m)} g). With these numbers the centre of gravity is ${Math.round(CG.x)} mm ahead of the rear axle, i.e. ~${Math.round((1-CG.front)*100)}% of the load on the rear axle and ${Math.round(CG.front*100)}% on the front, against the ~60/40 target in the spec. If the front wheels slide when steering, move the battery 10–15 mm forward. Weigh the real car once built; enable “Centre of gravity” in the left panel to see its position.</div>`;
+  tp.innerHTML = h;
+  const tw = $('tab-wiring'); h = '';
+  const nets = {}; WIRES.forEach(w => (nets[w.net] = nets[w.net] || []).push(w));
+  for (const [n, ws] of Object.entries(nets)){
+    h += `<div class="group-h"><span class="wire-sw" style="background:#${WIRE_COL[NET_INFO[n].col].toString(16).padStart(6,'0')}"></span>${esc(NET_INFO[n].name)}</div>`;
+    ws.forEach(w => { h += `<div class="row" tabindex="0" data-pid="${w.id}"><span class="wire-sw" style="background:#${WIRE_COL[w.color].toString(16).padStart(6,'0')}"></span><span class="nm">${esc(w.name)}</span></div>`; });
+  }
+  h += `<div class="note"><b>Power path:</b> 2S battery → 3 A slow-blow fuse (or PTC) → switch → VSW splice → (L298N +12V), (Mini 560 IN+ → 5 V → servo + 1000 µF; → 1N5819 diode → ESP32 5V pin) and (voltage divider). One common GND for everything. Never connect the L298N +5V terminal to the Mini 560 5 V rail. The diode stops USB 5 V from flowing back into the servo/Mini 560 while flashing.</div>`;
+  tw.innerHTML = h;
+  const tpn = $('tab-pins');
+  const rows = [['18','Servo PWM','s_srv','Out'],['25','L298N ENA (PWM motor A)','s_ena','Out'],['26','L298N IN1','s_in1','Out'],['27','L298N IN2','s_in2','Out'],['13','L298N ENB (PWM motor B)','s_enb','Out'],['32','L298N IN3','s_in3','Out'],['33','L298N IN4','s_in4','Out'],['34','Battery voltage (ADC1)','s_adc','In'],['5V','5 V from the Mini 560 via the 1N5819 diode','w_vin','Power'],['GND','Common GND','w_gesp','Power']];
+  tpn.innerHTML = `<table><thead><tr><th>GPIO</th><th>Function</th><th>Direction</th></tr></thead><tbody>${rows.map(r=>`<tr class="click" data-pid="${r[2]}" tabindex="0"><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table>
+  <div class="note">Avoid the strapping pins GPIO 0, 2, 5, 12, 15 and GPIO 14 (it outputs PWM during boot and can twitch a motor). GPIO 34–39 are input-only. Do not measure the battery on ADC2, which cannot be read while WiFi is on. Motor PWM uses the LEDC peripheral. The battery reading is calibrated against a multimeter.</div>
+  <div class="note">NodeMCU-32S: the inner pin row (next to the L298N) is 3V3, EN, SVP, SVN, 34, 35, 32, 33, 25, 26, 27, 14, 12, GND, 13, SD2, SD3, CMD, 5V (antenna end to USB end); the outer row is GND, 23, 22, TX, RX, 21, GND, 19, 18, 5, 17, 16, 4, 0, 2, 15, SD1, SD0, CLK. All motor signals are on the inner row, only GPIO18 (servo) is on the outer row. Check the silkscreen on your board before plugging in.</div>`;
+  const tb = $('tab-build');
+  const steps = [
+    ['Measure parts, print tolerance tests', 'Calipers: TT motor (gearbox 18.8 × 22.5 mm, holes 17.5 mm apart, shaft protrusion 9.8 / 9.0 mm), SG90 tabs (32 mm), L298N holes, wheel hub bore (5.4 × 3.7 mm) and hub depth. Print test pieces for screw holes (+0.2–0.3 mm), 5.6 mm hex nut pockets, insert holes, the 623ZZ press fit, the Ø6 MR63ZZ pocket and the D-tip.', ['bearingL','bearingR','kpBearingL','kpBearingR','dshaftL','dshaftR','kingpinL','kingpinR','axleScrewL','axleScrewR']],
+    ['Front steering + front wheels', 'Press nuts into the floor, mount the yoke, press the 623ZZ and 2 MR63ZZ bearings into each knuckle, heat-set inserts into the 4 ears, add the PTFE washers, slide the knuckle into the yoke and drive the upper M3×8 kingpin screw and lower M3×8 set screw (threadlocker). Drill Ø3.2 through the hub of both front wheels, run the M3×45 axle through bearings, D-adapter and wheel (raised hub inward), tighten the lock nut. Fit the servo, the PLA saver arm and both tie rods. Run a servo sweep: limit ±36.4° for 30° on the inner wheel, trim the centre.', ['steerMount','knuckleL','knuckleR','bearingL','bearingR','kpBearingL','kpBearingR','axleScrewL','axleScrewR','dshaftL','dshaftR','wheelFL','wheelFR','kingpinL','kingpinR','servo','servoMount','servoSaver','tierodL','tierodR','bumper']],
+    ['Rear motor mounts + chassis', 'Press nuts into the inner wall of each motor mount, drop the mounts into the chassis cut-outs, screw them down. Fit the motors (left one upside down so the long shaft end faces out), M3×25 screws, rear wheels. Tape the real battery holder in place and check the centre of gravity. The Mini 560, L298N, switch and fuse holder are also taped straight onto the plate (no printed trays).', ['chassis','motorMountL','motorMountR','motorL','motorR','wheelRL','wheelRR','battery']],
+    ['Wiring, brownout test', 'Silicone wire for power and motors (twist each motor pair), female–female Dupont for signals. Check the Mini 560 outputs 5 V before connecting loads. Solder the 1N5819 diode into the 5 V lead to the ESP32. Steer back and forth continuously with WiFi running to check the ESP32 does not reset.', null],
+    ['Firmware', 'At boot: IN1–IN4 = LOW, ENA/ENB = 0 before anything else. Access Point + web server + WebSocket at 20–50 commands/s. Failsafe 300–500 ms: stop motors, centre the servo. Throttle ramping, PWM dead-zone compensation, electronic differential, averaged low-battery cut-off at 7.0 V with 1–2 s hysteresis, battery voltage on the web page.', ['esp32']]
+  ];
+  tb.innerHTML = steps.map((s,i) => `<div class="step" tabindex="0" data-step="${i}"><span class="n">Step ${i+1} / ${steps.length}</span><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('') + `<div class="btns"><button id="step-clear">Show the whole car</button></div>`;
+  tb.querySelectorAll('.step').forEach(el => { const go = () => {
+    const s = steps[+el.dataset.step];
+    let ids = s[2]; if (!ids) ids = PARTS.filter(p => ['elec','power','wire'].includes(p.cat)).map(p=>p.id);
+    state.isolate = new Set(ids); tb.querySelectorAll('.step').forEach(x=>x.classList.toggle('sel', x===el)); applyLook();
+    if (+el.dataset.step===1) $('views').querySelector('[data-v="steer"]').click();
+    if (+el.dataset.step===3) $('views').querySelector('[data-v="elec"]').click();
+  }; el.onclick = go; el.onkeydown = e => { if (e.key==='Enter') go(); }; });
+  $('step-clear').onclick = () => { state.isolate = null; tb.querySelectorAll('.step').forEach(x=>x.classList.remove('sel')); applyLook(); };
+  document.querySelectorAll('[data-pid]').forEach(r => { r.onclick = () => select(r.dataset.pid); r.onkeydown = e => { if (e.key==='Enter') select(r.dataset.pid); }; });
+}
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x===b));
+  ['parts','wiring','pins','build'].forEach(t => $('tab-'+t).hidden = t !== b.dataset.tab);
+});
+
+/* ---------- resize / theme ---------- */
+function resize(){
+  const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h); labelRenderer.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min((now-last)/1000, .05); last = now;
+  if (tween){ const k = Math.min((now-tween.s)/650, 1), e = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
+    camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e); if (k>=1) tween = null; }
+  if (sweep){ sweepT += dt; const u = Math.sin(sweepT*1.6); $('steer').value = Math.round(u*100); $('steerOut').textContent = (u>0?'left ':'right ') + Math.abs(Math.round(u*100)) + '%'; setSteer(u); }
+  if (rodsDirty) updateRods();
+  if (geoDirty) updateGeo();
+  if (throttle !== 0){
+    const v = throttle*600; // mm/s at rear axle centre
+    const wc = {FL:wheelCenterF(-1,steerState.dL), FR:wheelCenterF(1,steerState.dR), RL:[0,-REAR_Z], RR:[0,REAR_Z]};
+    for (const k of ['FL','FR','RL','RR']){
+      let vw = v;
+      if (ICR){ const R = Math.abs(ICR.z); vw = v * Math.hypot(wc[k][0], wc[k][1]-ICR.z) / R; }
+      const w = wheelSpin[k]; w.spin.rotation.z += -(vw/32.5)*dt*(w.flip ? -1 : 1);
+    }
+  }
+  controls.update();
+  renderer.render(scene, camera); labelRenderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- init ---------- */
+applyTheme();
+applyExplode(0);
+setSteer(0);
+computeCG();
+setVis(cgGroup, false); setVis(dimGroup, false);
+buildLists();
+if (window.innerWidth < 720){ state.labels = false; $('o-labels').checked = false; }
+applyLook();
+resize();
+requestAnimationFrame(frame);
+window.__rc = {P, WIRES, steerState, PHI_MAX, PHI_SIGN, ROD, CG: () => CG, setSteer, updateRods, scene};
+})();
+</script>
+
+</body></html>

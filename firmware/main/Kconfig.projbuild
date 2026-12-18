@@ -1,0 +1,186 @@
+menu "RC Car"
+
+    menu "WiFi access point"
+        config RC_WIFI_SSID
+            string "SSID (WiFi name)"
+            default "RC-Car"
+
+        config RC_WIFI_PASSWORD
+            string "Password (WPA2, at least 8 characters)"
+            default "rccar1234"
+
+        config RC_WIFI_CHANNEL
+            int "WiFi channel"
+            range 1 13
+            default 6
+    endmenu
+
+    menu "Pins (NodeMCU-32S, see proposal.md)"
+        config RC_PIN_SERVO
+            int "Servo signal GPIO"
+            default 18
+        config RC_PIN_ENA
+            int "L298N ENA (right motor PWM) GPIO"
+            default 25
+        config RC_PIN_IN1
+            int "L298N IN1 GPIO"
+            default 26
+        config RC_PIN_IN2
+            int "L298N IN2 GPIO"
+            default 27
+        config RC_PIN_ENB
+            int "L298N ENB (left motor PWM) GPIO"
+            default 13
+        config RC_PIN_IN3
+            int "L298N IN3 GPIO"
+            default 32
+        config RC_PIN_IN4
+            int "L298N IN4 GPIO"
+            default 33
+        config RC_PIN_STATUS_LED
+            int "Status LED GPIO (-1 = none)"
+            range -1 33
+            default 2
+            help
+                NodeMCU-32S has a blue LED on GPIO2. The battery ADC is fixed
+                to GPIO34 (ADC1 channel 6) in battery.c.
+    endmenu
+
+    menu "Steering servo"
+        config RC_SERVO_CENTER_US
+            int "Center pulse width (us) - steering trim"
+            range 1000 2000
+            default 1500
+            help
+                Adjust until the front wheels point straight ahead when the
+                steering stick is released.
+
+        config RC_SERVO_US_PER_10DEG
+            int "Pulse change per 10 degrees of servo travel (us)"
+            range 50 200
+            default 111
+            help
+                SG90: about 2000 us for 180 degrees, so ~111 us per 10 degrees.
+
+        config RC_SERVO_MAX_ANGLE_X10
+            int "Max servo angle from center (tenths of a degree)"
+            range 50 450
+            default 364
+            help
+                Steering v3: +-36.4 degrees servo = 30 degrees inner wheel.
+                Do not exceed this or the linkage hits its stops.
+
+        config RC_SERVO_REVERSE
+            bool "Reverse steering direction"
+            default n
+            help
+                Enable if pushing the stick right turns the wheels left.
+    endmenu
+
+    menu "Drive motors"
+        config RC_MOTOR_PWM_FREQ_HZ
+            int "Motor PWM frequency (Hz)"
+            range 100 20000
+            default 1000
+
+        config RC_MOTOR_RIGHT_REVERSE
+            bool "Reverse right motor (OUT1/OUT2)"
+            default n
+        config RC_MOTOR_LEFT_REVERSE
+            bool "Reverse left motor (OUT3/OUT4)"
+            default n
+
+        config RC_MOTOR_MIN_DUTY_PCT
+            int "Minimum duty that makes the motor turn (%) - dead-band compensation"
+            range 0 90
+            default 40
+        config RC_MOTOR_MAX_DUTY_PCT
+            int "Maximum duty (%)"
+            range 10 100
+            default 100
+
+        config RC_MOTOR_RIGHT_SCALE_PCT
+            int "Right motor scale (%) - lower the faster motor to drive straight"
+            range 50 100
+            default 100
+        config RC_MOTOR_LEFT_SCALE_PCT
+            int "Left motor scale (%)"
+            range 50 100
+            default 100
+
+        config RC_ACCEL_PCT_PER_S
+            int "Throttle ramp-up rate (% per second)"
+            range 20 5000
+            default 250
+        config RC_DECEL_PCT_PER_S
+            int "Throttle ramp-down rate (% per second)"
+            range 20 5000
+            default 500
+        config RC_REVERSE_DWELL_MS
+            int "Pause at zero before changing direction (ms)"
+            range 0 2000
+            default 200
+
+        config RC_DIFF_ENABLE
+            bool "Electronic differential (slow the inner rear wheel in turns)"
+            default y
+        config RC_WHEELBASE_MM
+            int "Wheelbase (mm)"
+            default 150
+        config RC_REAR_TRACK_MM
+            int "Rear track, tyre center to center (mm)"
+            default 141
+        config RC_DIFF_FULL_LOCK_X10
+            int "Equivalent center steering angle at full lock (tenths of a degree)"
+            range 50 450
+            default 273
+            help
+                27.3 degrees gives a 291 mm turn radius at the rear axle, as in
+                proposal.md; the inner wheel then runs at ~0.61x the outer.
+    endmenu
+
+    menu "Safety"
+        config RC_FAILSAFE_TIMEOUT_MS
+            int "Failsafe: stop if no command for (ms)"
+            range 100 2000
+            default 400
+
+        choice RC_BATT_MODE
+            prompt "Battery voltage sensing (GPIO34)"
+            default RC_BATT_MODE_AUTO
+            config RC_BATT_MODE_AUTO
+                bool "Auto: ignore if divider not connected (< present threshold)"
+            config RC_BATT_MODE_ON
+                bool "Always on"
+            config RC_BATT_MODE_OFF
+                bool "Off"
+        endchoice
+
+        config RC_BATT_DIVIDER_X1000
+            int "Divider ratio x1000 ((100k+33k)/33k = 4.030)"
+            range 1000 10000
+            default 4030
+            help
+                Calibrate: measure the pack with a multimeter, compare with the
+                voltage shown on the web page, then
+                new = old * multimeter / shown.
+
+        config RC_BATT_PRESENT_MV
+            int "Auto mode: divider counted as connected above (mV)"
+            default 3000
+        config RC_BATT_CUTOFF_MV
+            int "Cut motors below (mV)"
+            default 7000
+        config RC_BATT_RESUME_MV
+            int "Allow motors again above (mV)"
+            default 7300
+        config RC_BATT_CRITICAL_MV
+            int "Critical: turn WiFi off below (mV)"
+            default 6800
+        config RC_BATT_FILTER_MS
+            int "Voltage must stay past a threshold for (ms)"
+            range 200 10000
+            default 1500
+    endmenu
+
+endmenu

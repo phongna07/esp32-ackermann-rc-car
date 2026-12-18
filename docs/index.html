@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 Ackermann RC Car</title>
+<meta name="description" content="A 3D-printed RC car with real Ackermann steering, driven from a phone over WiFi by an ESP32 running ESP-IDF and FreeRTOS.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131518);--ink:light-dark(#15171a,#ececea);--mut:light-dark(#5b6168,#9aa1a8);--line:light-dark(#dcdfe3,#30343a);--panel:light-dark(#f4f5f6,#1b1e22);--acc:#e0a400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
+.lead{font-size:19px;color:var(--mut);max-width:62ch;margin:0 0 24px}
+img.hero{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:28px 0}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+a.card:hover{border-color:var(--acc)}
+a.card b{display:block;font-size:18px;margin-bottom:4px}
+a.card span{color:var(--mut);font-size:15px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.shots img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+footer{color:var(--mut);font-size:14px;margin-top:32px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ESP32 Ackermann RC Car</h1>
+<p class="lead">A 3D-printed RC car with real Ackermann steering and two independently driven rear wheels, controlled from a phone browser over WiFi. Designed in Autodesk Fusion, firmware in C on ESP-IDF and FreeRTOS.</p>
+<img class="hero" src="images/car_photo.jpg" alt="The finished RC car: 3D-printed chassis, yellow TT motor wheels, ESP32 board and L298N driver">
+<div class="grid">
+<a class="card" href="viewer/"><b>Interactive 3D model →</b><span>Orbit the assembly, explode it, and drive the steering slider to see the Ackermann angles live.</span></a>
+<a class="card" href="assembly-guide.html"><b>Steering assembly guide →</b><span>Split kingpin on ball bearings, axle stack-up, tie-rod pins, step-by-step build.</span></a>
+<a class="card" href="wiring-guide.html"><b>Wiring guide →</b><span>Power and signal diagrams, board pin-outs, full wire list and a safe bring-up order.</span></a>
+<a class="card" href="https://github.com/phongna07/esp32-ackermann-rc-car"><b>Source on GitHub →</b><span>Firmware, Fusion/STEP/STL files and design notes.</span></a>
+</div>
+<div class="shots">
+<img src="images/cad_iso.png" alt="CAD assembly, isometric view">
+<img src="images/steer_02_iso_nowheels.png" alt="Steering linkage without wheels">
+<img src="images/cad_bottom.png" alt="CAD assembly, bottom view">
+</div>
+<footer>© 2026 phongna07 · MIT licence ·<a href="https://github.com/phongna07/esp32-ackermann-rc-car">github.com/phongna07/esp32-ackermann-rc-car</a></footer>
+</div>
+</body>
+</html>

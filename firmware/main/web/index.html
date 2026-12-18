@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111418">
+<title>RC Car</title>
+<style>
+:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--txt:#e8ecf1;--mut:#8b95a3;--acc:#3b82f6;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--knob:84px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
+#pad{display:grid;grid-template-columns:1fr minmax(220px,30vw) 1fr;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.zone{position:relative;display:flex;align-items:center;justify-content:center;touch-action:none}
+.track{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:calc(var(--knob)/2 + 8px)}
+#thrTrack{width:calc(var(--knob) + 16px);height:min(78vh,330px)}
+#strTrack{height:calc(var(--knob) + 16px);width:min(40vw,330px)}
+.track::before{content:"";position:absolute;background:var(--line)}
+#thrTrack::before{left:50%;top:12px;bottom:12px;width:2px;transform:translateX(-50%)}
+#strTrack::before{top:50%;left:12px;right:12px;height:2px;transform:translateY(-50%)}
+.knob{position:absolute;left:50%;top:50%;width:var(--knob);height:var(--knob);margin:calc(var(--knob)/-2) 0 0 calc(var(--knob)/-2);border-radius:50%;background:radial-gradient(circle at 35% 30%,#4b5563,#262c35);border:2px solid #5b6573;box-shadow:0 4px 14px #0008;pointer-events:none}
+.zone.active .knob{border-color:var(--acc);background:radial-gradient(circle at 35% 30%,#4f7fd6,#1e3a6e)}
+.lbl{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
+.val{position:absolute;top:10px;left:0;right:0;text-align:center;font-variant-numeric:tabular-nums;font-size:20px;font-weight:600;pointer-events:none}
+#mid{display:flex;flex-direction:column;gap:8px;padding:10px 4px;justify-content:center;touch-action:none}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+#conn{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad);flex:none}
+.dot.on{background:var(--ok)}
+#batt{font-variant-numeric:tabular-nums;font-weight:600;font-size:18px}
+#battBar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
+#battFill{height:100%;width:0;background:var(--ok);transition:width .3s}
+#state{text-align:center;font-weight:600;padding:9px 6px;border-radius:10px;background:var(--panel);border:1px solid var(--line);min-height:42px}
+#state.ok{border-color:var(--ok);color:var(--ok)}
+#state.warn{border-color:var(--warn);color:var(--warn)}
+#state.bad{border-color:var(--bad);color:var(--bad)}
+.gears{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+button{font:inherit;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 4px;touch-action:manipulation}
+.gears button.sel{background:var(--acc);border-color:var(--acc);font-weight:600}
+#stop{background:var(--bad);border:none;font-size:20px;font-weight:800;letter-spacing:.06em;padding:14px 4px;border-radius:14px}
+#stop.latched{background:#7f1d1d;outline:3px solid var(--bad)}
+#duty{font-size:12px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
+#fs{padding:6px 10px;font-size:13px}
+#rotate{display:none;position:fixed;inset:0;background:var(--bg);z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:24px}
+#rotate .ph{width:56px;height:96px;border:4px solid var(--txt);border-radius:12px;animation:rot 2s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#rotate{display:flex}}
+@media (max-height:360px){:root{--knob:70px}#mid{gap:5px}#stop{padding:10px 4px}button{padding:7px 4px}}
+</style>
+</head>
+<body>
+<div id="pad">
+  <div class="zone" id="thrZone">
+    <div class="track" id="thrTrack"><div class="knob" id="thrKnob"></div></div>
+    <div class="val" id="thrVal">0%</div>
+    <div class="lbl">Throttle</div>
+  </div>
+
+  <div id="mid">
+    <div class="row">
+      <div id="conn"><span class="dot" id="dot"></span><span id="connTxt">Connecting…</span></div>
+      <button id="fs" title="Full screen">⛶</button>
+    </div>
+    <div class="card">
+      <div class="row"><span style="color:var(--mut);font-size:13px">Battery</span><span id="batt">--</span></div>
+      <div id="battBar"><div id="battFill"></div></div>
+    </div>
+    <div id="state">Connecting…</div>
+    <div class="gears" id="gears">
+      <button data-g="40">Slow</button><button data-g="70">Medium</button><button data-g="100">Fast</button>
+    </div>
+    <button id="stop">STOP</button>
+    <div id="duty">Left 0% · Right 0%</div>
+  </div>
+
+  <div class="zone" id="strZone">
+    <div class="track" id="strTrack"><div class="knob" id="strKnob"></div></div>
+    <div class="val" id="strVal">0%</div>
+    <div class="lbl">Steering</div>
+  </div>
+</div>
+
+<div id="rotate"><div class="ph"></div><div>Rotate your phone to landscape to drive</div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const S = {t: 0, s: 0, gear: 40, estop: 0, seq: 0};
+const keys = {t: 0, s: 0};
+const sentAt = new Map();
+let ws = null, lastMsg = 0, rtt = null;
+
+/* ---------- sticks ---------- */
+function stick(zone, track, knob, axis, onChange) {
+  let pid = null;
+  const DZ = 0.06;
+  function show(v) {
+    const r = track.getBoundingClientRect(), k = knob.offsetWidth;
+    const half = ((axis === "y" ? r.height : r.width) - k) / 2 - 8;
+    knob.style.transform = axis === "y" ? `translateY(${-v * half}px)` : `translateX(${v * half}px)`;
+  }
+  function move(e) {
+    const r = track.getBoundingClientRect(), k = knob.offsetWidth;
+    let v;
+    if (axis === "y") v = -(e.clientY - (r.top + r.height / 2)) / ((r.height - k) / 2 - 8);
+    else v = (e.clientX - (r.left + r.width / 2)) / ((r.width - k) / 2 - 8);
+    v = Math.max(-1, Math.min(1, v));
+    show(v);
+    const a = Math.abs(v);
+    onChange(a < DZ ? 0 : Math.sign(v) * (a - DZ) / (1 - DZ));
+  }
+  function release() { pid = null; zone.classList.remove("active"); show(0); onChange(0); }
+  zone.addEventListener("pointerdown", e => {
+    if (pid !== null) return;
+    pid = e.pointerId; zone.setPointerCapture(pid); zone.classList.add("active"); move(e);
+    e.preventDefault();
+  });
+  zone.addEventListener("pointermove", e => { if (e.pointerId === pid) move(e); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"])
+    zone.addEventListener(ev, e => { if (e.pointerId === pid) release(); });
+  return {release, show};
+}
+const thr = stick($("thrZone"), $("thrTrack"), $("thrKnob"), "y", v => { S.t = v; $("thrVal").textContent = Math.round(v * 100) + "%"; });
+const str = stick($("strZone"), $("strTrack"), $("strKnob"), "x", v => { S.s = v; $("strVal").textContent = Math.round(v * 100) + "%"; });
+
+/* ---------- buttons ---------- */
+function setGear(g) {
+  S.gear = g;
+  for (const b of $("gears").children) b.classList.toggle("sel", +b.dataset.g === g);
+}
+$("gears").addEventListener("click", e => { if (e.target.dataset.g) setGear(+e.target.dataset.g); });
+setGear(40);
+
+function setStop(on) {
+  S.estop = on ? 1 : 0;
+  $("stop").classList.toggle("latched", on);
+  $("stop").textContent = on ? "STOPPED" : "STOP";
+  if (on && navigator.vibrate) navigator.vibrate(80);
+}
+$("stop").addEventListener("click", () => setStop(!S.estop));
+
+$("fs").addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
+    } else await document.exitFullscreen();
+  } catch (e) {}
+});
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("visibilitychange", () => { if (document.hidden) { thr.release(); str.release(); } });
+
+/* keyboard, for testing from a laptop: W/S or arrows, A/D, space = STOP */
+const held = new Set();
+function keyAxes() {
+  keys.t = (held.has("w") || held.has("arrowup") ? 1 : 0) - (held.has("s") || held.has("arrowdown") ? 1 : 0);
+  keys.s = (held.has("d") || held.has("arrowright") ? 1 : 0) - (held.has("a") || held.has("arrowleft") ? 1 : 0);
+}
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === " ") { if (!e.repeat) setStop(!S.estop); e.preventDefault(); return; }
+  held.add(k); keyAxes();
+});
+addEventListener("keyup", e => { held.delete(e.key.toLowerCase()); keyAxes(); });
+addEventListener("blur", () => { held.clear(); keyAxes(); });
+
+/* ---------- link ---------- */
+function connect() {
+  ws = new WebSocket(`ws://${location.host || "192.168.4.1"}/ws`);
+  ws.onopen = () => { lastMsg = performance.now(); };
+  ws.onmessage = ev => { lastMsg = performance.now(); try { update(JSON.parse(ev.data)); } catch (e) {} };
+  ws.onclose = () => { ws = null; setConn(false); setTimeout(connect, 800); };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+setInterval(() => {
+  if (!ws || ws.readyState !== 1) return;
+  if (performance.now() - lastMsg > 1500) { ws.close(); return; } /* stale link */
+  if (document.hidden) return; /* stop sending: the car fails safe */
+  const t = keys.t || S.t, s = keys.s || S.s;
+  S.seq = (S.seq + 1) >>> 0;
+  sentAt.set(S.seq, performance.now());
+  if (sentAt.size > 60) sentAt.delete(sentAt.keys().next().value);
+  ws.send(`C ${Math.round(t * 1000)} ${Math.round(s * 1000)} ${S.gear} ${S.estop} ${S.seq}`);
+}, 40);
+
+function setConn(on) {
+  $("dot").classList.toggle("on", on);
+  $("connTxt").textContent = on ? (rtt != null ? `Connected · ${rtt} ms` : "Connected") : "Disconnected…";
+  if (!on) setState("Lost connection to the car", "bad");
+}
+function setState(txt, cls) { const e = $("state"); e.textContent = txt; e.className = cls || ""; }
+
+const STATES = {
+  drive: ["Driving", "ok"],
+  neutral: ["Return the throttle to centre to start", "warn"],
+  estop: ["Stopped · tap STOP again to resume", "bad"],
+  nolink: ["Waiting for commands…", "warn"],
+  lowbatt: ["Low battery: motors disabled", "bad"],
+  crit: ["Battery empty: switch off and recharge now", "bad"],
+};
+function update(j) {
+  if (j.seq && sentAt.has(j.seq)) rtt = Math.round(performance.now() - sentAt.get(j.seq));
+  setConn(true);
+  if (j.busy) setState("Another device is driving", "warn");
+  else { const s = STATES[j.st] || [j.st, ""]; setState(s[0], s[1]); }
+
+  if (j.mv < 0) { $("batt").textContent = "N/A"; $("battFill").style.width = "0"; }
+  else {
+    const v = j.mv / 1000;
+    $("batt").textContent = v.toFixed(2) + " V";
+    const pct = Math.max(0, Math.min(1, (v - 6.8) / (8.4 - 6.8)));
+    $("battFill").style.width = (pct * 100) + "%";
+    $("battFill").style.background = v < 7.0 ? "var(--bad)" : v < 7.4 ? "var(--warn)" : "var(--ok)";
+  }
+  $("duty").textContent = `Left ${j.l}% · Right ${j.r}%`;
+}
+connect();
+</script>
+</body>
+</html>
